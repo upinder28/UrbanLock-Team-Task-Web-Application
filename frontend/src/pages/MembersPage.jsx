@@ -1,0 +1,277 @@
+import { useState, useEffect } from "react";
+import { Search, UserCheck, UserX, X, Check } from "lucide-react";
+import { format } from "date-fns";
+import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { toast } from "react-toastify";
+import { getSocket } from "../hooks/useSocket";
+
+const ROLE_LABELS = { main_admin: "Main Admin", sub_admin: "Sub Admin", member: "Member" };
+
+export default function MembersPage() {
+  const { user } = useAuth();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("members");
+  const [approveModal, setApproveModal] = useState(null);
+  const [approveRole, setApproveRole] = useState("member");
+
+  const isAdmin = user?.role === "main_admin";
+
+  const fetchUsers = async () => {
+    try {
+      const { data } = await api.get("/auth/users");
+      if (data.success) setUsers(data.users.filter((u) => u.role !== "main_admin"));
+    } catch { toast.error("Failed to load users."); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+    const socket = getSocket();
+    if (socket) {
+      socket.on("new_signup_request", fetchUsers);
+      return () => socket.off("new_signup_request", fetchUsers);
+    }
+  }, []);
+
+  const approvedMembers = users.filter((u) => u.approvalStatus === "approved");
+  const pendingUsers = users.filter((u) => u.approvalStatus === "pending");
+  const rejectedUsers = users.filter((u) => u.approvalStatus === "rejected");
+
+  const filterList = (list) => {
+    const q = search.toLowerCase();
+    return !q ? list : list.filter((u) => u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q));
+  };
+
+  const handleApprove = async (id, status) => {
+    try {
+      const { data } = await api.patch(`/auth/approve/${id}`, { status, role: status === "approved" ? approveRole : undefined });
+      if (data.success) {
+        toast.success(`User ${status}.`);
+        setApproveModal(null);
+        fetchUsers();
+      }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+  };
+
+  const handleToggleActive = async (u) => {
+    try {
+      const { data } = await api.patch(`/users/${u._id || u.id}/toggle-active`);
+      if (data.success) { toast.success("User status updated."); fetchUsers(); }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+  };
+
+  if (loading) return <div className="page-loading"><div className="spinner" /></div>;
+
+  const MemberRow = ({ u }) => (
+    <tr key={u._id || u.id}>
+      <td>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {u.profileImage ? (
+            <img src={`http://localhost:5000${u.profileImage}`} alt="" className="table-avatar" />
+          ) : (
+            <div className="table-avatar-initials" style={{ background: u.color || "#3B82F6" }}>
+              {u.name?.slice(0, 2).toUpperCase()}
+            </div>
+          )}
+          <div>
+            <div style={{ fontWeight: 600, color: "#1b2948", fontSize: 13 }}>{u.name}</div>
+            <div style={{ fontSize: 11, color: "#8793a9" }}>{u.email}</div>
+          </div>
+        </div>
+      </td>
+      <td><span className="badge badge-blue">{ROLE_LABELS[u.role]}</span></td>
+      <td>
+        <span className={`badge ${u.isActive ? "badge-green" : "badge-gray"}`}>
+          {u.isActive ? "Active" : "Inactive"}
+        </span>
+      </td>
+      <td style={{ color: "#66738d", fontSize: 12 }}>{u.createdAt ? format(new Date(u.createdAt), "MMM d, yyyy") : "—"}</td>
+      {isAdmin && (
+        <td>
+          <button
+            className={`icon-btn ${u.isActive ? "red" : "green"}`}
+            title={u.isActive ? "Deactivate" : "Activate"}
+            onClick={() => handleToggleActive(u)}
+          >
+            {u.isActive ? <X size={15} /> : <Check size={15} />}
+          </button>
+        </td>
+      )}
+    </tr>
+  );
+
+  return (
+    <>
+      <div className="page-heading">
+        <div><h1>Team Members</h1><p>Manage your team and approval requests.</p></div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid #e2e8f0" }}>
+        {[
+          { key: "members", label: "Team Members", count: approvedMembers.length },
+          { key: "pending", label: "Pending Requests", count: pendingUsers.length, highlight: pendingUsers.length > 0 },
+          { key: "rejected", label: "Rejected", count: rejectedUsers.length },
+        ].map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            style={{
+              padding: "10px 18px",
+              border: "none",
+              background: "none",
+              cursor: "pointer",
+              fontSize: 13,
+              fontWeight: 600,
+              color: tab === t.key ? "#2563EB" : "#66738d",
+              borderBottom: tab === t.key ? "2px solid #2563EB" : "2px solid transparent",
+              marginBottom: -2,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            {t.label}
+            <span style={{
+              background: t.highlight ? "#ef3348" : "#e2e8f0",
+              color: t.highlight ? "white" : "#475569",
+              borderRadius: 20,
+              padding: "1px 8px",
+              fontSize: 11,
+              fontWeight: 700,
+            }}>{t.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="panel">
+        <div className="table-toolbar">
+          <div className="search-box">
+            <Search size={17} />
+            <input placeholder="Search by name or email..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
+
+        {tab === "members" && (
+          <div className="table-wrapper">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  {isAdmin && <th>Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {filterList(approvedMembers).length === 0 ? (
+                  <tr><td colSpan={5} style={{ textAlign: "center", padding: 32, color: "#8793a9" }}>No members found.</td></tr>
+                ) : filterList(approvedMembers).map((u) => <MemberRow key={u._id || u.id} u={u} />)}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "pending" && (
+          <div className="table-wrapper">
+            {filterList(pendingUsers).length === 0 ? (
+              <div className="empty-state"><p>No pending requests.</p></div>
+            ) : (
+              <table className="data-table">
+                <thead>
+                  <tr><th>Member</th><th>Requested On</th>{isAdmin && <th>Actions</th>}</tr>
+                </thead>
+                <tbody>
+                  {filterList(pendingUsers).map((u) => (
+                    <tr key={u._id || u.id}>
+                      <td>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <div className="table-avatar-initials" style={{ background: u.color || "#3B82F6" }}>
+                            {u.name?.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 600, color: "#1b2948", fontSize: 13 }}>{u.name}</div>
+                            <div style={{ fontSize: 11, color: "#8793a9" }}>{u.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ color: "#66738d", fontSize: 12 }}>{u.createdAt ? format(new Date(u.createdAt), "MMM d, yyyy · h:mm a") : "—"}</td>
+                      {isAdmin && (
+                        <td>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <button className="icon-btn green" title="Approve" onClick={() => { setApproveModal(u); setApproveRole("member"); }}>
+                              <UserCheck size={15} />
+                            </button>
+                            <button className="icon-btn red" title="Reject" onClick={() => handleApprove(u._id || u.id, "rejected")}>
+                              <UserX size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {tab === "rejected" && (
+          <div className="table-wrapper">
+            {filterList(rejectedUsers).length === 0 ? (
+              <div className="empty-state"><p>No rejected users.</p></div>
+            ) : (
+              <table className="data-table">
+                <thead>
+                  <tr><th>Member</th><th>Rejected On</th></tr>
+                </thead>
+                <tbody>
+                  {filterList(rejectedUsers).map((u) => (
+                    <tr key={u._id || u.id}>
+                      <td>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <div className="table-avatar-initials" style={{ background: "#94a3b8" }}>
+                            {u.name?.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 600, color: "#1b2948", fontSize: 13 }}>{u.name}</div>
+                            <div style={{ fontSize: 11, color: "#8793a9" }}>{u.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ color: "#66738d", fontSize: 12 }}>{u.createdAt ? format(new Date(u.createdAt), "MMM d, yyyy") : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+      </div>
+
+      {approveModal && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Approve Member</h3>
+            <p style={{ color: "#66738d", fontSize: 13, marginBottom: 16 }}>Approving <strong>{approveModal.name}</strong></p>
+            <div className="form-group">
+              <label>Assign Role</label>
+              <select value={approveRole} onChange={(e) => setApproveRole(e.target.value)} className="filter-select" style={{ width: "100%" }}>
+                <option value="member">Member</option>
+                <option value="sub_admin">Sub Admin</option>
+              </select>
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+              <button className="btn-primary" onClick={() => handleApprove(approveModal._id || approveModal.id, "approved")}>Approve</button>
+              <button className="btn-secondary" onClick={() => setApproveModal(null)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

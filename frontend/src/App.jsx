@@ -1,0 +1,55 @@
+import { Routes, Route, Navigate } from "react-router-dom";
+import ScrollToTop from "./components/ScrollToTop";
+import AppLayout from "./layouts/AppLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import LoginPage from "./pages/LoginPage";
+import SignupPage from "./pages/SignupPage";
+import DashboardPage from "./pages/DashboardPage";
+import MembersPage from "./pages/MembersPage";
+import SubAdminsPage from "./pages/SubAdminsPage";
+import TasksPage from "./pages/TasksPage";
+import KanbanPage from "./pages/KanbanPage";
+import CalendarPage from "./pages/CalendarPage";
+import GanttPage from "./pages/GanttPage";
+import MeetingsPage from "./pages/MeetingsPage";
+import CommentsPage from "./pages/CommentsPage";
+import ContentPage from "./pages/ContentPage";
+import SettingsPage from "./pages/SettingsPage";
+import TeamsPage from "./pages/TeamsPage";
+
+export default function App() {
+  return (
+    <>
+      <ScrollToTop />
+      <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/kanban" element={<KanbanPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/meetings" element={<MeetingsPage />} />
+          <Route path="/comments" element={<CommentsPage />} />
+          <Route path="/content" element={<ContentPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+
+          <Route element={<ProtectedRoute roles={["main_admin", "sub_admin"]} />}>
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/teams" element={<TeamsPage />} />
+            <Route path="/gantt" element={<GanttPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={["main_admin"]} />}>
+            <Route path="/sub-admins" element={<SubAdminsPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  );
+}
