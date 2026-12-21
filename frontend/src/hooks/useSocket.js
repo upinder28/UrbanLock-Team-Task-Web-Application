@@ -11,7 +11,7 @@ export const useSocket = (userId) => {
   useEffect(() => {
     if (!userId || connected.current) return;
 
-    socket = io("http://localhost:5000", { withCredentials: true });
+    socket = io(import.meta.env.VITE_SOCKET_URL || "http://localhost:5000", { withCredentials: true });
     socket.emit("join", userId);
     connected.current = true;
 
