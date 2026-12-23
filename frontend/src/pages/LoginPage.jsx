@@ -93,6 +93,15 @@ export default function LoginPage() {
       {/* RIGHT WHITE LOGIN PANEL */}
       <div className="auth-right">
 
+        {/* Mobile-only logo header */}
+        <div className="auth-mobile-header">
+          <div className="auth-mobile-logo">
+            <div className="auth-mobile-logo-icon">🔒</div>
+            <span className="auth-mobile-appname">UrbanLock</span>
+          </div>
+          <p className="auth-mobile-tagline">Your team's command center</p>
+        </div>
+
         <div className="auth-form-box">
 
           <h2>Welcome Back</h2>
