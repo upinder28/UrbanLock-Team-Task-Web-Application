@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ClipboardList, CheckCircle2, Clock3, AlertCircle,
-  CalendarDays, Edit2, Trash2, X, Save
+  CalendarDays, Edit2, Trash2, X, Save, Send, MessageSquare
 } from "lucide-react";
 import { format } from "date-fns";
 import api from "../services/api";
@@ -25,6 +25,10 @@ export default function MemberDashboardPage() {
   const [saving, setSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [tab, setTab] = useState("tasks");
+  const [adminComment, setAdminComment] = useState("");
+  const [adminComments, setAdminComments] = useState([]);
+  const [sendingComment, setSendingComment] = useState(false);
+  const [updatingTask, setUpdatingTask] = useState(null);
 
   const isAdmin = viewer?.role === "main_admin";
   const t1 = darkMode ? "#e2e8f0" : "#1b2948";
@@ -50,6 +54,42 @@ export default function MemberDashboardPage() {
   };
 
   useEffect(() => { fetchData(); }, [userId]);
+
+  // load admin comments on this member
+  useEffect(() => {
+    if (tab === "comments") {
+      api.get("/comments", { params: { assignedMember: userId } })
+        .then(({ data }) => { if (data.success) setAdminComments(data.comments); })
+        .catch(() => {});
+    }
+  }, [tab, userId]);
+
+  const handleSendAdminComment = async () => {
+    if (!adminComment.trim()) return;
+    setSendingComment(true);
+    try {
+      const { data } = await api.post("/comments", { text: adminComment.trim(), assignedMember: userId });
+      if (data.success) {
+        setAdminComments((prev) => [...prev, data.comment]);
+        setAdminComment("");
+        toast.success("Comment added.");
+      }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+    finally { setSendingComment(false); }
+  };
+
+  const handleWorkflowChange = async (taskId, newStatus) => {
+    setUpdatingTask(taskId);
+    try {
+      await api.patch(`/tasks/${taskId}`, { status: newStatus });
+      setData((prev) => ({
+        ...prev,
+        myTasks: prev.myTasks.map((t) => t._id === taskId ? { ...t, status: newStatus } : t)
+      }));
+      toast.success("Status updated.");
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+    finally { setUpdatingTask(null); }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -156,6 +196,7 @@ export default function MemberDashboardPage() {
       <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: `2px solid ${cardBorder}` }}>
         {[
           { key: "tasks", label: "Tasks" },
+          { key: "workflow", label: "Workflow" },
           { key: "meetings", label: "Meetings" },
           { key: "activity", label: "Activity" },
           { key: "comments", label: "Comments" },
@@ -205,12 +246,30 @@ export default function MemberDashboardPage() {
                         }}>{t.priority}</span>
                       </td>
                       <td>
-                        <span style={{
-                          fontSize: 11, fontWeight: 600,
-                          color: STATUS_COLORS[t.status],
-                          background: `${STATUS_COLORS[t.status]}18`,
-                          padding: "2px 8px", borderRadius: 20
-                        }}>{STATUS_LABELS[t.status]}</span>
+                        {isAdmin ? (
+                          <select
+                            value={t.status}
+                            disabled={updatingTask === t._id}
+                            onChange={(e) => handleWorkflowChange(t._id, e.target.value)}
+                            style={{
+                              fontSize: 11, fontWeight: 600, padding: "4px 8px",
+                              borderRadius: 6, border: `1px solid ${STATUS_COLORS[t.status]}40`,
+                              background: `${STATUS_COLORS[t.status]}12`,
+                              color: STATUS_COLORS[t.status], cursor: "pointer", outline: "none"
+                            }}
+                          >
+                            {Object.entries(STATUS_LABELS).map(([v, l]) => (
+                              <option key={v} value={v}>{l}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span style={{
+                            fontSize: 11, fontWeight: 600,
+                            color: STATUS_COLORS[t.status],
+                            background: `${STATUS_COLORS[t.status]}18`,
+                            padding: "2px 8px", borderRadius: 20
+                          }}>{STATUS_LABELS[t.status]}</span>
+                        )}
                       </td>
                       <td style={{ fontSize: 12, color: t.dueDate && new Date(t.dueDate) < new Date() && !["resolved","closed"].includes(t.status) ? "#dc2626" : t2 }}>
                         {t.dueDate ? format(new Date(t.dueDate), "MMM d, yyyy") : "—"}
@@ -219,6 +278,63 @@ export default function MemberDashboardPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "workflow" && (
+        <div className="panel">
+          <h3 style={{ margin: "0 0 16px", fontSize: 15, color: t1, display: "flex", alignItems: "center", gap: 8 }}>
+            <ClipboardList size={16} color="#2563EB" /> Workflow Board
+          </h3>
+          {myTasks.length === 0 ? (
+            <p style={{ color: t2, fontSize: 13 }}>No tasks to show.</p>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16 }}>
+              {Object.entries(STATUS_LABELS).map(([statusKey, statusLabel]) => {
+                const col = myTasks.filter((t) => t.status === statusKey);
+                return (
+                  <div key={statusKey} style={{ background: darkMode ? "#1e293b" : "#f8fafc", borderRadius: 12, padding: "12px 14px", border: `1px solid ${cardBorder}` }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: STATUS_COLORS[statusKey], textTransform: "uppercase", letterSpacing: 1 }}>{statusLabel}</span>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: t2, background: darkMode ? "#334155" : "#e2e8f0", borderRadius: 20, padding: "1px 7px" }}>{col.length}</span>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {col.length === 0 && (
+                        <p style={{ fontSize: 11, color: t2, textAlign: "center", padding: "10px 0" }}>—</p>
+                      )}
+                      {col.map((task) => (
+                        <div key={task._id} style={{ background: cardBg, borderRadius: 8, padding: "10px 12px", border: `1px solid ${cardBorder}`, boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: t1, marginBottom: 4, lineHeight: 1.4 }}>{task.title}</div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                            <span style={{ fontSize: 10, fontWeight: 700, color: PRIORITY_COLORS[task.priority], background: `${PRIORITY_COLORS[task.priority]}18`, padding: "1px 6px", borderRadius: 20 }}>
+                              {task.priority}
+                            </span>
+                            {task.dueDate && (
+                              <span style={{ fontSize: 10, color: new Date(task.dueDate) < new Date() && !["resolved","closed"].includes(task.status) ? "#dc2626" : t2 }}>
+                                {format(new Date(task.dueDate), "MMM d")}
+                              </span>
+                            )}
+                          </div>
+                          {isAdmin && (
+                            <select
+                              value={task.status}
+                              disabled={updatingTask === task._id}
+                              onChange={(e) => handleWorkflowChange(task._id, e.target.value)}
+                              style={{ marginTop: 8, width: "100%", fontSize: 11, fontWeight: 600, padding: "4px 8px", borderRadius: 6, border: `1px solid ${STATUS_COLORS[task.status]}40`, background: `${STATUS_COLORS[task.status]}12`, color: STATUS_COLORS[task.status], cursor: "pointer", outline: "none" }}
+                            >
+                              {Object.entries(STATUS_LABELS).map(([v, l]) => (
+                                <option key={v} value={v}>{l}</option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -269,17 +385,66 @@ export default function MemberDashboardPage() {
 
       {tab === "comments" && (
         <div className="panel">
-          <h3 style={{ margin: "0 0 16px", fontSize: 15, color: t1 }}>Recent Comments</h3>
-          {recentComments.length === 0 ? (
-            <p style={{ color: t2, fontSize: 13 }}>No comments yet.</p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {recentComments.map((c) => (
-                <div key={c._id} style={{ padding: "12px 16px", background: cardBg, borderRadius: 10, border: `1px solid ${cardBorder}` }}>
-                  <p style={{ margin: 0, fontSize: 13, color: t1 }}>{c.text}</p>
-                  <span style={{ fontSize: 11, color: t2 }}>{format(new Date(c.createdAt), "MMM d, yyyy · h:mm a")}</span>
-                </div>
-              ))}
+          <h3 style={{ margin: "0 0 16px", fontSize: 15, color: t1, display: "flex", alignItems: "center", gap: 8 }}>
+            <MessageSquare size={16} color="#2563EB" /> Comments & Notes
+          </h3>
+
+          {/* Admin comment input */}
+          {isAdmin && (
+            <div style={{ marginBottom: 20, padding: "14px 16px", background: darkMode ? "#1e3a5f" : "#eff6ff", borderRadius: 10, border: `1px solid ${darkMode ? "#2a4a7f" : "#bfdbfe"}` }}>
+              <p style={{ fontSize: 12, fontWeight: 600, color: "#2563EB", marginBottom: 8 }}>Add a note or update for {data?.member?.name}</p>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  value={adminComment}
+                  onChange={(e) => setAdminComment(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleSendAdminComment(); }}
+                  placeholder="e.g. Task A needs to be completed by Friday..."
+                  style={{ flex: 1, fontSize: 13, padding: "8px 12px", borderRadius: 8, border: "1px solid #bfdbfe", outline: "none" }}
+                />
+                <button
+                  className="btn-primary"
+                  style={{ padding: "8px 14px", flexShrink: 0, display: "flex", alignItems: "center", gap: 6 }}
+                  onClick={handleSendAdminComment}
+                  disabled={sendingComment}
+                >
+                  <Send size={14} /> {sendingComment ? "..." : "Send"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Member's own comments */}
+          <div style={{ marginBottom: 12 }}>
+            <p style={{ fontSize: 12, fontWeight: 600, color: t2, marginBottom: 8 }}>Member's comments</p>
+            {recentComments.length === 0 ? (
+              <p style={{ color: t2, fontSize: 13 }}>No comments yet.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {recentComments.map((c) => (
+                  <div key={c._id} style={{ padding: "12px 16px", background: cardBg, borderRadius: 10, border: `1px solid ${cardBorder}` }}>
+                    <p style={{ margin: 0, fontSize: 13, color: t1 }}>{c.text}</p>
+                    <span style={{ fontSize: 11, color: t2 }}>{format(new Date(c.createdAt), "MMM d, yyyy · h:mm a")}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Admin notes added */}
+          {adminComments.length > 0 && (
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: t2, marginBottom: 8 }}>Admin notes</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {adminComments.map((c) => (
+                  <div key={c._id} style={{ padding: "12px 16px", background: darkMode ? "#1e3a5f" : "#eff6ff", borderRadius: 10, border: `1px solid ${darkMode ? "#2a4a7f" : "#bfdbfe"}` }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "#2563EB" }}>Admin</span>
+                      <span style={{ fontSize: 11, color: t2 }}>{format(new Date(c.createdAt), "MMM d · h:mm a")}</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 13, color: t1 }}>{c.text}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -195,8 +195,16 @@ export default function DashboardPage() {
       <section className="stats-grid">
         {statCards.map((stat) => {
           const Icon = stat.icon;
+          const link = stat.title === "Total Members" || stat.title === "Sub-Admins" || stat.title === "Pending Approvals" ? "/members"
+            : stat.title === "Total Teams" ? "/teams"
+            : "/tasks";
           return (
-            <div className={`stat-card ${stat.color}`} key={stat.title}>
+            <div
+              className={`stat-card ${stat.color}`}
+              key={stat.title}
+              style={{ cursor: "pointer" }}
+              onClick={() => navigate(link)}
+            >
               <div className="stat-card-top">
                 <div className="stat-icon"><Icon size={22} strokeWidth={2.2} color="white" /></div>
               </div>

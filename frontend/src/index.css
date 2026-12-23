@@ -2056,41 +2056,45 @@ a.promo-btn {
   .auth-right {
     width: 100%;
     min-height: 100vh;
-    padding: 30px 22px;
-    background: linear-gradient(145deg, #102D68 0%, #1a4a9e 40%, #0f2355 100%);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    background: #102D68;
   }
 
   .auth-form-box {
-    background: rgba(255, 255, 255, 0.97);
-    border-radius: 20px;
-    padding: 32px 24px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-    max-width: 420px;
-    margin: 0 auto;
+    background: #fff;
+    border-radius: 28px 28px 0 0;
+    padding: 32px 24px 40px;
+    flex: 1;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+    margin-top: 120px;
   }
 
-  .auth-shell::before {
-    content: "";
-    position: fixed;
-    top: -60px;
-    right: -60px;
-    width: 200px;
-    height: 200px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    pointer-events: none;
+  .auth-right::before {
+    content: "UrbanLock";
+    display: block;
+    position: absolute;
+    top: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.9);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
   }
 
-  .auth-shell::after {
-    content: "";
-    position: fixed;
-    bottom: -80px;
-    left: -60px;
-    width: 250px;
-    height: 250px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.04);
-    pointer-events: none;
+  .auth-right::after {
+    content: "Your team's command center";
+    display: block;
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.55);
+    font-size: 13px;
+    white-space: nowrap;
   }
 }
 
@@ -2105,7 +2109,7 @@ a.promo-btn {
 
 @media (max-width: 650px) {
   [data-theme="dark"] .auth-right {
-    background: linear-gradient(145deg, #0a1830 0%, #102040 40%, #08142a 100%);
+    background: #0a1830;
   }
   [data-theme="dark"] .auth-form-box {
     background: #161e2e;
