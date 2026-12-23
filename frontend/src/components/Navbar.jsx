@@ -48,7 +48,7 @@ export default function Navbar({ onMenuToggle }) {
   return (
     <header className="topbar">
       <Link to="/" className="brand" style={{ textDecoration: "none" }}>
-        <img src={urbanLockLogo} alt="UrbanLock" style={{ height: 62, objectFit: "contain" }} />
+        <img src={urbanLockLogo} alt="UrbanLock" style={{ height: 44, objectFit: "contain", maxWidth: 160 }} />
       </Link>
 
       <button className="mobile-menu-button" onClick={onMenuToggle} aria-label="Toggle menu">

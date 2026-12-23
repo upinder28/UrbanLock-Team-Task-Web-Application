@@ -193,7 +193,7 @@ export default function MemberDashboardPage() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: `2px solid ${cardBorder}` }}>
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: `2px solid ${cardBorder}`, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
         {[
           { key: "tasks", label: "Tasks" },
           { key: "workflow", label: "Workflow" },
@@ -202,8 +202,8 @@ export default function MemberDashboardPage() {
           { key: "comments", label: "Comments" },
         ].map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)} style={{
-            padding: "10px 18px", border: "none", background: "none", cursor: "pointer",
-            fontSize: 13, fontWeight: 600,
+            padding: "10px 14px", border: "none", background: "none", cursor: "pointer",
+            fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0,
             color: tab === t.key ? "#2563EB" : t2,
             borderBottom: tab === t.key ? "2px solid #2563EB" : "2px solid transparent",
             marginBottom: -2
@@ -393,13 +393,13 @@ export default function MemberDashboardPage() {
           {isAdmin && (
             <div style={{ marginBottom: 20, padding: "14px 16px", background: darkMode ? "#1e3a5f" : "#eff6ff", borderRadius: 10, border: `1px solid ${darkMode ? "#2a4a7f" : "#bfdbfe"}` }}>
               <p style={{ fontSize: 12, fontWeight: 600, color: "#2563EB", marginBottom: 8 }}>Add a note or update for {data?.member?.name}</p>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <input
                   value={adminComment}
                   onChange={(e) => setAdminComment(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleSendAdminComment(); }}
                   placeholder="e.g. Task A needs to be completed by Friday..."
-                  style={{ flex: 1, fontSize: 13, padding: "8px 12px", borderRadius: 8, border: "1px solid #bfdbfe", outline: "none" }}
+                  style={{ flex: 1, minWidth: 0, fontSize: 13, padding: "8px 12px", borderRadius: 8, border: "1px solid #bfdbfe", outline: "none" }}
                 />
                 <button
                   className="btn-primary"

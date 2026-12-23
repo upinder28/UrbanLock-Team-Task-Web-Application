@@ -1804,6 +1804,52 @@ a.promo-btn {
   .workflow-grid { grid-template-columns: 1fr; }
 }
 
+/* ─── GLOBAL MOBILE OVERFLOW GUARDS ───────────────────────── */
+@media (max-width: 650px) {
+  /* Prevent any page from overflowing horizontally */
+  .page-container, .main-content, .content-area {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  /* Tables scroll horizontally instead of breaking layout */
+  .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Navbar logo cap on small screens */
+  .topbar img {
+    max-height: 38px !important;
+    max-width: 130px !important;
+  }
+
+  /* Any flex row with an input + button should wrap */
+  .input-send-row {
+    flex-wrap: wrap;
+  }
+  .input-send-row input {
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* Modal width stays within screen */
+  .modal {
+    width: calc(100vw - 32px) !important;
+    max-width: 100% !important;
+  }
+
+  /* Stat cards 2-col on mobile */
+  .stats-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  /* Page padding tighter */
+  .page-container {
+    padding: 16px 12px !important;
+  }
+}
+
 @media (max-width: 560px) {
   .auth-form-box h2 { font-size: 22px; }
   .table-toolbar { flex-direction: column; align-items: stretch; }
