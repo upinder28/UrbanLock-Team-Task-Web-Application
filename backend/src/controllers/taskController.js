@@ -49,6 +49,62 @@ export const createTask = async (req, res) => {
   }
 };
 
+// BULK ASSIGN: assign same task to multiple members
+export const bulkAssignTask = async (req, res) => {
+  try {
+    if (req.user.role === "member") {
+      return res.status(403).json({ success: false, message: "Not authorized." });
+    }
+
+    const { title, description, team, memberIds, priority, startDate, dueDate } = req.body;
+    if (!title?.trim()) return res.status(400).json({ success: false, message: "Task title is required." });
+    if (!Array.isArray(memberIds) || memberIds.length === 0) {
+      return res.status(400).json({ success: false, message: "Select at least one member." });
+    }
+
+    const created = [];
+    for (const memberId of memberIds) {
+      // prevent duplicate: same title + same assignee
+      const existing = await Task.findOne({ title: title.trim(), assignedTo: memberId });
+      if (existing) continue;
+
+      const task = await Task.create({
+        title: title.trim(),
+        description: description?.trim() || "",
+        team: team || null,
+        assignedTo: memberId,
+        createdBy: req.user._id,
+        priority: priority || "medium",
+        status: "assigned",
+        startDate: startDate || null,
+        dueDate: dueDate || null
+      });
+
+      await createNotification({
+        recipient: memberId,
+        type: "task_assigned",
+        title: "New Task Assigned",
+        message: `You have been assigned: ${task.title}`,
+        relatedId: task._id
+      });
+
+      const populated = await populateTask(Task.findById(task._id));
+      created.push(populated);
+      emitTaskEvent("task_created", populated);
+    }
+
+    await logActivity({ user: req.user._id, action: "Bulk assigned task", entity: "Task", detail: title.trim() });
+
+    res.status(201).json({
+      success: true,
+      message: `Task assigned to ${created.length} member(s).`,
+      tasks: created
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const getTasks = async (req, res) => {
   try {
     const { status, priority, team, search, page = 1, limit = 50 } = req.query;
@@ -100,6 +156,20 @@ export const updateTask = async (req, res) => {
       }
       const allowed = ["status"];
       Object.keys(req.body).forEach((k) => { if (allowed.includes(k)) task[k] = req.body[k]; });
+
+      // notify admin when member marks task complete
+      if (req.body.status && ["resolved", "closed"].includes(req.body.status)) {
+        const admin = await User.findOne({ role: "main_admin" });
+        if (admin) {
+          await createNotification({
+            recipient: admin._id,
+            type: "task_updated",
+            title: "Task Completed",
+            message: `${req.user.name} completed: ${task.title}`,
+            relatedId: task._id
+          });
+        }
+      }
     } else {
       const { title, description, team, assignedTo, priority, status, startDate, dueDate } = req.body;
       if (title?.trim()) task.title = title.trim();

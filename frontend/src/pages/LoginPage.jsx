@@ -1,13 +1,21 @@
+
 import { useState } from "react";
 import { Link, useNavigate, Navigate } from "react-router-dom";
-import { LockKeyhole, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import urbanLockLogo from "../assets/URBANLOCK Green Locker Logo.png";
+import collaborateImg from "../assets/Collaborative Teamwork Planning Workspace.png";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-toastify";
 
 export default function LoginPage() {
   const { login, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
+
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+  });
+
   const [showPw, setShowPw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -17,14 +25,18 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+
     try {
       const data = await login(form.email, form.password);
+
       if (data.success) {
         toast.success("Welcome back!");
         navigate("/");
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Login failed.");
+      toast.error(
+        err.response?.data?.message || "Login failed."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -32,45 +44,144 @@ export default function LoginPage() {
 
   return (
     <div className="auth-shell">
+
+      {/* LEFT BLUE CURVED PANEL */}
       <div className="auth-left">
-        <div className="auth-brand">
-          <div className="auth-brand-icon"><LockKeyhole size={32} strokeWidth={2.5} /></div>
-          <span>UrbanLock</span>
-        </div>
-        <div className="auth-hero-text">
-          <h1>Organize.<br />Collaborate.<br />Achieve.</h1>
+
+        <div className="auth-left-content">
+
+          <img
+            src={urbanLockLogo}
+            alt="UrbanLock"
+            className="auth-logo"
+            style={{ height: 70 }}
+          />
+
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: "white", lineHeight: 1.3, margin: "10px 0 8px", letterSpacing: "-.5px", paddingLeft: 24 }}>
+            Plan. Assign.
+            <br />
+            Track. Achieve Together.
+          </h1>
+
+          <p className="auth-description">
+            A smart and simple way to manage your
+            team tasks and projects.
+          </p>
+
+          <ul className="auth-features" style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", padding: 0, margin: 0 }}>
+            {[
+              "Organize Tasks",
+              "Collaborate Easily",
+              "Track Progress",
+            ].map((feature) => (
+              <li key={feature} style={{ display: "flex", alignItems: "center", gap: 10, color: "rgba(255,255,255,.8)", fontSize: 14 }}>
+                <span className="feature-check">✓</span>
+                {feature}
+              </li>
+            ))}
+          </ul>
+
+          <img
+            src={collaborateImg}
+            alt="Team Collaboration"
+            className="auth-illustration"
+          />
+
         </div>
       </div>
 
+      {/* RIGHT WHITE LOGIN PANEL */}
       <div className="auth-right">
-        <div className="auth-form-box">
-          <h2>Welcome Back</h2>
-          <p className="auth-subtitle">Sign in to your workspace</p>
 
-          <form onSubmit={handleSubmit} className="auth-form">
+        <div className="auth-form-box">
+
+          <h2>Welcome Back</h2>
+
+          <p className="auth-subtitle">
+            Sign in to your workspace
+          </p>
+
+          <form
+            onSubmit={handleSubmit}
+            className="auth-form"
+          >
+
+            {/* EMAIL */}
             <div className="form-group">
               <label>Email Address</label>
-              <input type="email" placeholder="you@company.com" value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+
+              <input
+                type="email"
+                placeholder="you@company.com"
+                value={form.email}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    email: e.target.value,
+                  })
+                }
+                required
+              />
             </div>
+
+            {/* PASSWORD */}
             <div className="form-group">
+
               <label>Password</label>
+
               <div className="input-with-icon">
-                <input type={showPw ? "text" : "password"} placeholder="••••••••" value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })} required />
-                <button type="button" onClick={() => setShowPw(!showPw)} className="pw-toggle">
-                  {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+
+                <input
+                  type={showPw ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      password: e.target.value,
+                    })
+                  }
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="pw-toggle"
+                  aria-label={
+                    showPw ? "Hide password" : "Show password"
+                  }
+                >
+                  {showPw ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
+
               </div>
             </div>
-            <button type="submit" className="btn-primary btn-full" disabled={submitting}>
+
+            {/* LOGIN BUTTON */}
+            <button
+              type="submit"
+              className="btn-primary btn-full"
+              disabled={submitting}
+            >
               {submitting ? "Signing in..." : "Sign In"}
             </button>
+
           </form>
 
-          <p className="auth-switch">Don't have an account? <Link to="/signup">Create one</Link></p>
+          {/* SIGNUP LINK */}
+          <p className="auth-switch">
+            Don't have an account?
+            <Link to="/signup"> Create one</Link>
+          </p>
+
         </div>
       </div>
+
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 
 const allMenuItems = [
   { name: "Overview", path: "/", icon: Home, roles: ["main_admin", "sub_admin", "member"] },
-  { name: "Team Members", path: "/members", icon: Users, roles: ["main_admin", "sub_admin"] },
+  { name: "Team Members", path: "/members", icon: Users, roles: ["main_admin", "sub_admin", "member"] },
   { name: "Sub-Admins", path: "/sub-admins", icon: UserCog, roles: ["main_admin"] },
   { name: "Teams", path: "/teams", icon: UsersRound, roles: ["main_admin", "sub_admin"] },
   { name: "Tasks", path: "/tasks", icon: CheckSquare, roles: ["main_admin", "sub_admin", "member"] },

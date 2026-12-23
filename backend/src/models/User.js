@@ -50,6 +50,14 @@ const userSchema = new mongoose.Schema(
       default: true
     },
 
+    notificationPrefs: {
+      taskAssigned: { type: Boolean, default: true },
+      taskCompleted: { type: Boolean, default: true },
+      meetingScheduled: { type: Boolean, default: true },
+      commentAdded: { type: Boolean, default: true },
+      overdueTask: { type: Boolean, default: true }
+    },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus, Search, Edit2, Trash2, X } from "lucide-react";
+import { Plus, Search, Edit2, Trash2, X, Users } from "lucide-react";
 import { format } from "date-fns";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -11,6 +11,7 @@ const STATUS_COLORS = { open: "badge-blue", assigned: "badge-yellow", in_progres
 const STATUS_LABELS = { open: "Open", assigned: "Assigned", in_progress: "In Progress", waiting: "Waiting", resolved: "Resolved", closed: "Closed" };
 
 const emptyForm = { title: "", description: "", assignedTo: "", priority: "medium", startDate: "", dueDate: "" };
+const emptyBulkForm = { title: "", description: "", priority: "medium", startDate: "", dueDate: "", memberIds: [] };
 
 export default function TasksPage() {
   const { user } = useAuth();
@@ -24,6 +25,9 @@ export default function TasksPage() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [bulkModal, setBulkModal] = useState(false);
+  const [bulkForm, setBulkForm] = useState(emptyBulkForm);
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   const canManage = user?.role !== "member";
 
@@ -106,6 +110,22 @@ export default function TasksPage() {
     } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
   };
 
+  const handleBulkAssign = async (e) => {
+    e.preventDefault();
+    if (bulkForm.memberIds.length === 0) { toast.error("Select at least one member."); return; }
+    setBulkSaving(true);
+    try {
+      const { data } = await api.post("/tasks/bulk-assign", bulkForm);
+      if (data.success) {
+        toast.success(data.message);
+        setBulkModal(false);
+        setBulkForm(emptyBulkForm);
+        fetchTasks();
+      }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+    finally { setBulkSaving(false); }
+  };
+
   const handleStatusChange = async (task, status) => {
     try {
       await api.patch(`/tasks/${task._id}`, { status });
@@ -119,7 +139,14 @@ export default function TasksPage() {
     <>
       <div className="page-heading">
         <div><h1>Tasks</h1><p>{canManage ? "Manage and assign tasks." : "Your assigned tasks."}</p></div>
-        {canManage && <button className="btn-primary" onClick={openCreate}><Plus size={17} /> Create Task</button>}
+        {canManage && (
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn-secondary" onClick={() => { setBulkForm(emptyBulkForm); setBulkModal(true); }} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <Users size={16} /> Bulk Assign
+            </button>
+            <button className="btn-primary" onClick={openCreate}><Plus size={17} /> Create Task</button>
+          </div>
+        )}
       </div>
 
       <div className="panel">
@@ -283,6 +310,84 @@ export default function TasksPage() {
               <button className="btn-danger" onClick={() => handleDelete(deleteConfirm._id)}>Delete</button>
               <button className="btn-secondary" onClick={() => setDeleteConfirm(null)}>Cancel</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Assign Modal */}
+      {bulkModal && (
+        <div className="modal-overlay">
+          <div className="modal modal-lg">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <h3>Bulk Assign Task</h3>
+              <button className="icon-btn" onClick={() => setBulkModal(false)}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleBulkAssign} className="auth-form">
+              <div className="form-group">
+                <label>Task Title *</label>
+                <input value={bulkForm.title} onChange={(e) => setBulkForm({ ...bulkForm, title: e.target.value })} required placeholder="Enter task title" />
+              </div>
+              <div className="form-group">
+                <label>Description</label>
+                <textarea value={bulkForm.description} onChange={(e) => setBulkForm({ ...bulkForm, description: e.target.value })} rows={3} placeholder="Optional description" />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Priority</label>
+                  <select value={bulkForm.priority} onChange={(e) => setBulkForm({ ...bulkForm, priority: e.target.value })} className="filter-select" style={{ width: "100%" }}>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Due Date</label>
+                  <input type="date" value={bulkForm.dueDate} onChange={(e) => setBulkForm({ ...bulkForm, dueDate: e.target.value })} />
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Assign To *</label>
+                <div style={{ marginBottom: 8, display: "flex", gap: 8 }}>
+                  <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: "4px 12px" }}
+                    onClick={() => setBulkForm({ ...bulkForm, memberIds: members.map((m) => m.id || m._id) })}>
+                    Select All
+                  </button>
+                  <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: "4px 12px" }}
+                    onClick={() => setBulkForm({ ...bulkForm, memberIds: [] })}>
+                    Clear
+                  </button>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "10px", border: "1px solid #e2e8f0", borderRadius: 8, maxHeight: 150, overflowY: "auto" }}>
+                  {members.map((m) => {
+                    const id = m.id || m._id;
+                    const checked = bulkForm.memberIds.includes(id);
+                    return (
+                      <label key={id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer", padding: "4px 8px", borderRadius: 6, background: checked ? "#dbeafe" : "transparent" }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setBulkForm({ ...bulkForm, memberIds: e.target.checked ? [...bulkForm.memberIds, id] : bulkForm.memberIds.filter((x) => x !== id) });
+                          }}
+                        />
+                        <div style={{ width: 24, height: 24, borderRadius: "50%", background: m.color || "#3B82F6", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700, color: "white" }}>
+                          {m.name?.charAt(0).toUpperCase()}
+                        </div>
+                        {m.name}
+                      </label>
+                    );
+                  })}
+                </div>
+                {bulkForm.memberIds.length > 0 && (
+                  <p style={{ fontSize: 12, color: "#2563EB", marginTop: 6 }}>{bulkForm.memberIds.length} member(s) selected</p>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+                <button type="submit" className="btn-primary" disabled={bulkSaving}>{bulkSaving ? "Assigning..." : "Assign Task"}</button>
+                <button type="button" className="btn-secondary" onClick={() => setBulkModal(false)}>Cancel</button>
+              </div>
+            </form>
           </div>
         </div>
       )}

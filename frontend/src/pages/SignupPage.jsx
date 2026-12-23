@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LockKeyhole, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import urbanLockLogo from "../assets/URBANLOCK Green Locker Logo.png";
+import collaborateImg from "../assets/Collaborative Teamwork Planning Workspace.png";
 import api from "../services/api";
 import { toast } from "react-toastify";
 
@@ -30,19 +32,47 @@ export default function SignupPage() {
 
   return (
     <div className="auth-shell">
+
+      {/* LEFT PANEL — same style as login */}
       <div className="auth-left">
-        <div className="auth-brand">
-          <div className="auth-brand-icon"><LockKeyhole size={32} strokeWidth={2.5} /></div>
-          <span>UrbanLock</span>
-        </div>
-        <div className="auth-hero-text">
-          <h1>Join Your<br />Team Today.</h1>
-          <p>Create your account and start collaborating with your team.</p>
+        <div className="auth-left-content">
+
+          <img
+            src={urbanLockLogo}
+            alt="UrbanLock"
+            className="auth-logo"
+            style={{ height: 70 }}
+          />
+
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: "white", lineHeight: 1.3, margin: "10px 0 8px", letterSpacing: "-.5px", paddingLeft: 24 }}>
+            Join Your<br />Team Today.
+          </h1>
+
+          <p className="auth-description">
+            Create your account and start collaborating with your team.
+          </p>
+
+          <ul className="auth-features" style={{ display: "flex", flexDirection: "column", gap: 8, listStyle: "none", padding: 0, margin: 0 }}>
+            {["Manage Tasks", "Track Progress", "Secure Workspace"].map((f) => (
+              <li key={f} style={{ display: "flex", alignItems: "center", gap: 10, color: "rgba(255,255,255,.8)", fontSize: 14 }}>
+                <span className="feature-check">✓</span>
+                {f}
+              </li>
+            ))}
+          </ul>
+
+          <img
+            src={collaborateImg}
+            alt="Team Collaboration"
+            className="auth-illustration"
+          />
         </div>
       </div>
 
+      {/* RIGHT PANEL */}
       <div className="auth-right">
         <div className="auth-form-box">
+
           <h2>Create Account</h2>
           <p className="auth-subtitle">Fill in your details to get started</p>
 
@@ -69,8 +99,13 @@ export default function SignupPage() {
             </div>
             <div className="form-group">
               <label>Confirm Password</label>
-              <input type="password" placeholder="Repeat password" value={form.confirm}
-                onChange={(e) => setForm({ ...form, confirm: e.target.value })} required />
+              <div className="input-with-icon">
+                <input type={showPw ? "text" : "password"} placeholder="Repeat password" value={form.confirm}
+                  onChange={(e) => setForm({ ...form, confirm: e.target.value })} required />
+                <button type="button" onClick={() => setShowPw(!showPw)} className="pw-toggle">
+                  {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
             </div>
             <button type="submit" className="btn-primary btn-full" disabled={loading}>
               {loading ? "Creating account..." : "Create Account"}

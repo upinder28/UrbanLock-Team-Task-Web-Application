@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ClipboardList, CheckCircle2, Clock3, AlertCircle, Users, LayoutGrid, ArrowUpRight, CalendarDays, UserCheck } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { format, isToday, isTomorrow } from "date-fns";
@@ -13,8 +13,10 @@ const STATUS_LABELS = { open: "Open", assigned: "Assigned", in_progress: "In Pro
 
 export default function DashboardPage() {
   const { user, darkMode } = useAuth();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [membersOverview, setMembersOverview] = useState([]);
 
   const t1 = darkMode ? "#e2e8f0" : "#1b2948";
   const t2 = darkMode ? "#64748b" : "#94a3b8";
@@ -26,6 +28,14 @@ export default function DashboardPage() {
   useEffect(() => {
     api.get("/dashboard").then(({ data }) => { if (data.success) setData(data); }).finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (user?.role === "main_admin" || user?.role === "sub_admin") {
+      api.get("/dashboard/members-overview").then(({ data }) => {
+        if (data.success) setMembersOverview(data.members);
+      }).catch(() => {});
+    }
+  }, [user]);
 
   if (loading) return <div className="page-loading"><div className="spinner" /></div>;
 
@@ -196,6 +206,58 @@ export default function DashboardPage() {
         })}
       </section>
 
+      {/* Members Overview — right after stat cards */}
+      {membersOverview.length > 0 && (
+        <section className="panel" style={{ marginBottom: 24 }}>
+          <div className="panel-heading">
+            <h2>Team Members at a Glance</h2>
+            <Link to="/members" className="panel-link">View All <ArrowUpRight size={17} /></Link>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12, marginTop: 12 }}>
+            {membersOverview.map((m) => {
+              const prog = m.taskStats.total > 0 ? Math.round((m.taskStats.completed / m.taskStats.total) * 100) : 0;
+              const statusColor = m.workflowStatus === "Completed" ? "#16A34A" : m.workflowStatus === "In Progress" ? "#7C3AED" : m.workflowStatus === "Pending" ? "#D97706" : "#94a3b8";
+              return (
+                <div
+                  key={m.id}
+                  style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: 12, padding: "14px 16px", cursor: "pointer", transition: "box-shadow .15s" }}
+                  onClick={() => navigate(`/members/${m.id}`)}
+                  onMouseEnter={(e) => e.currentTarget.style.boxShadow = "0 4px 14px rgba(20,38,79,.1)"}
+                  onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                    {m.profileImage ? (
+                      <img src={`http://localhost:5000${m.profileImage}`} alt="" style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover" }} />
+                    ) : (
+                      <div style={{ width: 38, height: 38, borderRadius: "50%", background: m.color || "#3B82F6", display: "grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "white" }}>
+                        {m.name?.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: t1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</div>
+                      <div style={{ fontSize: 11, color: t2 }}>{m.role === "sub_admin" ? "Sub Admin" : "Member"}</div>
+                    </div>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: statusColor, background: `${statusColor}18`, padding: "2px 8px", borderRadius: 20, whiteSpace: "nowrap" }}>
+                      {m.workflowStatus}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", gap: 10, fontSize: 11, color: t2, marginBottom: 8 }}>
+                    <span>✅ {m.taskStats.completed}</span>
+                    <span>⏳ {m.taskStats.inProgress}</span>
+                    <span>📋 {m.taskStats.pending}</span>
+                    {m.taskStats.overdue > 0 && <span style={{ color: "#dc2626" }}>⚠ {m.taskStats.overdue} overdue</span>}
+                  </div>
+                  <div style={{ background: darkMode ? "#2a3550" : "#e2e8f0", borderRadius: 20, height: 6, overflow: "hidden" }}>
+                    <div style={{ width: `${prog}%`, height: "100%", background: "#2563EB", borderRadius: 20 }} />
+                  </div>
+                  <div style={{ fontSize: 10, color: t2, textAlign: "right", marginTop: 3 }}>{prog}% complete</div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="dashboard-grid">
         <div className="panel">
           <div className="panel-heading">
@@ -234,6 +296,7 @@ export default function DashboardPage() {
         <div className="panel">
           <div className="panel-heading">
             <h2>Recent Activity</h2>
+            <Link to="/activity" className="panel-link">View All <ArrowUpRight size={17} /></Link>
           </div>
           <div className="activity-list">
             {activities.length === 0 ? (

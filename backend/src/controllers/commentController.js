@@ -10,7 +10,7 @@ const populateComment = (query) =>
 
 export const createComment = async (req, res) => {
   try {
-    const { text, task, content, parentComment, mentions } = req.body;
+    const { text, task, content, meeting, parentComment, mentions } = req.body;
     if (!text?.trim()) return res.status(400).json({ success: false, message: "Comment text is required." });
 
     const comment = await Comment.create({
@@ -18,6 +18,7 @@ export const createComment = async (req, res) => {
       author: req.user._id,
       task: task || null,
       content: content || null,
+      meeting: meeting || null,
       parentComment: parentComment || null,
       mentions: mentions || []
     });
@@ -38,7 +39,6 @@ export const createComment = async (req, res) => {
       );
     }
 
-    // notify admin if commenter is a member
     if (req.user.role === "member") {
       const admin = await User.findOne({ role: "main_admin" });
       if (admin) {
@@ -63,13 +63,35 @@ export const createComment = async (req, res) => {
 
 export const getComments = async (req, res) => {
   try {
-    const { task, content } = req.query;
+    const { task, content, meeting } = req.query;
     const filter = {};
     if (task) filter.task = task;
     if (content) filter.content = content;
+    if (meeting) filter.meeting = meeting;
 
     const comments = await populateComment(Comment.find(filter).sort({ createdAt: 1 }));
     res.json({ success: true, comments });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateComment = async (req, res) => {
+  try {
+    const comment = await Comment.findById(req.params.id);
+    if (!comment) return res.status(404).json({ success: false, message: "Comment not found." });
+
+    if (String(comment.author) !== String(req.user._id) && req.user.role === "member") {
+      return res.status(403).json({ success: false, message: "Not authorized." });
+    }
+
+    const { text } = req.body;
+    if (!text?.trim()) return res.status(400).json({ success: false, message: "Comment text is required." });
+    comment.text = text.trim();
+    await comment.save();
+
+    const populated = await populateComment(Comment.findById(comment._id));
+    res.json({ success: true, message: "Comment updated.", comment: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

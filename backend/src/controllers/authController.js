@@ -78,10 +78,20 @@ export const signup = async (req, res) => {
       user: safeUser(user)
     });
 
-    // notify admin in real-time
+    // notify admin — save to DB + real-time socket
     try {
       const admin = await User.findOne({ role: "main_admin" });
-      if (admin) getIO().to(String(admin._id)).emit("new_signup_request", { name: user.name, email: user.email });
+      if (admin) {
+        const { createNotification } = await import("../utils/notify.js");
+        await createNotification({
+          recipient: admin._id,
+          type: "approval",
+          title: "New Signup Request",
+          message: `${user.name} (${user.email}) has requested to join.`,
+          relatedId: user._id
+        });
+        getIO().to(String(admin._id)).emit("new_signup_request", { name: user.name, email: user.email });
+      }
     } catch {}
 
   } catch (error) {

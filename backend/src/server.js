@@ -18,6 +18,7 @@ import contentRoutes from "./routes/contentRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import { checkOverdueTasks } from "./utils/overdueChecker.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,6 +69,9 @@ const startServer = async () => {
   try {
     await connectDB();
     httpServer.listen(PORT, () => console.log(`UrbanLock server running on port ${PORT}`));
+    // check overdue tasks every hour
+    checkOverdueTasks();
+    setInterval(checkOverdueTasks, 60 * 60 * 1000);
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);

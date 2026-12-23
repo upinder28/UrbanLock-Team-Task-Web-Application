@@ -1,6 +1,9 @@
 import Meeting from "../models/Meeting.js";
 import User from "../models/User.js";
 import { createNotification, logActivity } from "../utils/notify.js";
+import { getIO } from "../socket/index.js";
+
+const emitMeetingEvent = (event, payload) => { try { getIO().emit(event, payload); } catch {} };
 
 const populateMeeting = (query) =>
   query
@@ -58,6 +61,7 @@ export const createMeeting = async (req, res) => {
     }
 
     const populated = await populateMeeting(Meeting.findById(meeting._id));
+    emitMeetingEvent("meeting_created", populated);
     res.status(201).json({ success: true, message: "Meeting scheduled.", meeting: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -111,6 +115,7 @@ export const updateMeeting = async (req, res) => {
     await logActivity({ user: req.user._id, action: "Updated meeting", entity: "Meeting", entityId: meeting._id, detail: meeting.title });
 
     const populated = await populateMeeting(Meeting.findById(meeting._id));
+    emitMeetingEvent("meeting_updated", populated);
     res.json({ success: true, message: "Meeting updated.", meeting: populated });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -121,6 +126,7 @@ export const deleteMeeting = async (req, res) => {
   try {
     const meeting = await Meeting.findByIdAndDelete(req.params.id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    emitMeetingEvent("meeting_deleted", { _id: req.params.id });
     res.json({ success: true, message: "Meeting deleted." });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

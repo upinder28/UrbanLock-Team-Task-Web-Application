@@ -1,18 +1,23 @@
 import { useState, useRef } from "react";
-import { Camera, Save, Eye, EyeOff, User, Mail, Shield } from "lucide-react";
+import { Camera, Save, Eye, EyeOff, User, Mail, Shield, Bell, BellOff } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-toastify";
 
 const ROLE_LABELS = { main_admin: "Main Admin", sub_admin: "Sub Admin", member: "Member" };
 
+const defaultPrefs = { taskAssigned: true, taskCompleted: true, meetingScheduled: true, commentAdded: true, overdueTask: true };
+
 export default function SettingsPage() {
   const { user, updateUser, darkMode } = useAuth();
   const [name, setName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
   const [savingProfile, setSavingProfile] = useState(false);
   const [pwForm, setPwForm] = useState({ current: "", newPw: "", confirm: "" });
   const [showPw, setShowPw] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
+  const [prefs, setPrefs] = useState({ ...defaultPrefs, ...(user?.notificationPrefs || {}) });
+  const [savingPrefs, setSavingPrefs] = useState(false);
   const fileRef = useRef();
 
   const t1 = darkMode ? "#e2e8f0" : "#1b2948";
@@ -60,7 +65,43 @@ export default function SettingsPage() {
     finally { setSavingPw(false); }
   };
 
+  const handlePrefToggle = (key) => {
+    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handlePrefsSave = async () => {
+    setSavingPrefs(true);
+    try {
+      const { data } = await api.patch("/users/notification-prefs", prefs);
+      if (data.success) { updateUser({ notificationPrefs: data.notificationPrefs }); toast.success("Notification preferences saved."); }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+    finally { setSavingPrefs(false); }
+  };
+
   const initials = user?.name?.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "U";
+
+  const ToggleRow = ({ label, desc, keyName }) => (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: `1px solid ${infoBorder}` }}>
+      <div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: t1 }}>{label}</div>
+        <div style={{ fontSize: 11, color: t2 }}>{desc}</div>
+      </div>
+      <button
+        onClick={() => handlePrefToggle(keyName)}
+        style={{
+          width: 44, height: 24, borderRadius: 20, border: "none", cursor: "pointer",
+          background: prefs[keyName] ? "#2563EB" : (darkMode ? "#2a3550" : "#e2e8f0"),
+          position: "relative", transition: "background .2s", flexShrink: 0
+        }}
+      >
+        <span style={{
+          position: "absolute", top: 3, left: prefs[keyName] ? 22 : 3,
+          width: 18, height: 18, borderRadius: "50%", background: "white",
+          transition: "left .2s", display: "block"
+        }} />
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -69,12 +110,12 @@ export default function SettingsPage() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }} className="settings-grid">
+
         {/* Profile Card */}
         <div className="panel">
           <h3 style={{ margin: "0 0 20px", color: t1, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}>
             <User size={18} color="#2563EB" /> Profile Information
           </h3>
-
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
             <div style={{ position: "relative" }}>
               {user?.profileImage ? (
@@ -95,7 +136,6 @@ export default function SettingsPage() {
             <p style={{ margin: "10px 0 2px", fontWeight: 700, fontSize: 15, color: t1 }}>{user?.name}</p>
             <span className="badge badge-blue" style={{ fontSize: 11 }}>{ROLE_LABELS[user?.role]}</span>
           </div>
-
           <form onSubmit={handleProfileSave} className="auth-form">
             <div className="form-group">
               <label>Full Name</label>
@@ -104,6 +144,7 @@ export default function SettingsPage() {
             <div className="form-group">
               <label>Email Address</label>
               <input value={user?.email || ""} disabled style={{ background: disabledBg, color: disabledColor }} />
+              <span style={{ fontSize: 11, color: t2, marginTop: 4, display: "block" }}>Email change — contact your admin.</span>
             </div>
             <div className="form-group">
               <label>Role</label>
@@ -120,7 +161,6 @@ export default function SettingsPage() {
           <h3 style={{ margin: "0 0 20px", color: t1, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}>
             <Shield size={18} color="#2563EB" /> Change Password
           </h3>
-
           <form onSubmit={handlePasswordSave} className="auth-form">
             <div className="form-group">
               <label>Current Password</label>
@@ -152,6 +192,24 @@ export default function SettingsPage() {
               <div><strong style={{ color: t1 }}>Status:</strong> <span style={{ color: "#16A34A" }}>Active</span></div>
             </div>
           </div>
+        </div>
+
+        {/* Notification Preferences — full width */}
+        <div className="panel" style={{ gridColumn: "1 / -1" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <h3 style={{ margin: 0, color: t1, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}>
+              <Bell size={18} color="#2563EB" /> Notification Preferences
+            </h3>
+            <button className="btn-primary" onClick={handlePrefsSave} disabled={savingPrefs} style={{ fontSize: 12, padding: "6px 16px", display: "flex", alignItems: "center", gap: 6 }}>
+              <Save size={13} /> {savingPrefs ? "Saving..." : "Save Preferences"}
+            </button>
+          </div>
+
+          <ToggleRow keyName="taskAssigned" label="Task Assigned" desc="When a task is assigned to you" />
+          <ToggleRow keyName="taskCompleted" label="Task Completed" desc="When a team member completes a task" />
+          <ToggleRow keyName="meetingScheduled" label="Meeting Scheduled" desc="When you are added to a meeting" />
+          <ToggleRow keyName="commentAdded" label="New Comment" desc="When someone comments on a task or meeting" />
+          <ToggleRow keyName="overdueTask" label="Overdue Task Alert" desc="When an assigned task passes its due date" />
         </div>
       </div>
     </>

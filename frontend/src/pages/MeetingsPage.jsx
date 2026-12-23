@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
-import { Plus, Edit2, Trash2, X, Users, ChevronDown, ChevronUp, Search } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Plus, Edit2, Trash2, X, ChevronDown, ChevronUp, Search, MessageSquare, Send, Video, VideoOff } from "lucide-react";
 import { format } from "date-fns";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-toastify";
+import { getSocket } from "../hooks/useSocket";
 
 const STATUS_COLORS = { scheduled: "badge-blue", completed: "badge-green", cancelled: "badge-red" };
 
@@ -20,8 +21,14 @@ export default function MeetingsPage() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(null);
-
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [activeCall, setActiveCall] = useState(null); // meetingId of active Jitsi call
+  const jitsiContainer = useRef({});
+  // comments state
+  const [comments, setComments] = useState({}); // { meetingId: [...] }
+  const [commentText, setCommentText] = useState({}); // { meetingId: "..." }
+  const [editingComment, setEditingComment] = useState(null); // { id, text }
+  const [commentLoading, setCommentLoading] = useState({});
 
   const canManage = user?.role !== "member";
 
@@ -42,6 +49,23 @@ export default function MeetingsPage() {
       });
     }
   }, [user]);
+
+  // real-time meeting updates via socket
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const onCreated = (m) => setMeetings((prev) => [m, ...prev]);
+    const onUpdated = (m) => setMeetings((prev) => prev.map((x) => x._id === m._id ? m : x));
+    const onDeleted = ({ _id }) => setMeetings((prev) => prev.filter((x) => x._id !== _id));
+    socket.on("meeting_created", onCreated);
+    socket.on("meeting_updated", onUpdated);
+    socket.on("meeting_deleted", onDeleted);
+    return () => {
+      socket.off("meeting_created", onCreated);
+      socket.off("meeting_updated", onUpdated);
+      socket.off("meeting_deleted", onDeleted);
+    };
+  }, []);
 
   const openCreate = () => { setForm(emptyForm); setModal("create"); };
   const openEdit = (m) => {
@@ -66,8 +90,7 @@ export default function MeetingsPage() {
       } else {
         const { data } = await api.patch(`/meetings/${modal._id}`, payload);
         if (data.success) { toast.success("Meeting updated."); fetchAll(); setModal(null); }
-      }
-    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+      }    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
     finally { setSaving(false); }
   };
 
@@ -80,11 +103,54 @@ export default function MeetingsPage() {
     } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
   };
 
-  const handleSaveMom = async (e) => {
-    e.preventDefault();
+  const fetchComments = async (meetingId) => {
+    setCommentLoading((prev) => ({ ...prev, [meetingId]: true }));
     try {
-      const { data } = await api.patch(`/meetings/${momModal._id}`, { minutes: momForm });
-      if (data.success) { toast.success("Minutes saved."); fetchAll(); setMomModal(null); }
+      const { data } = await api.get("/comments", { params: { meeting: meetingId } });
+      if (data.success) setComments((prev) => ({ ...prev, [meetingId]: data.comments }));
+    } catch {}
+    finally { setCommentLoading((prev) => ({ ...prev, [meetingId]: false })); }
+  };
+
+  const handleExpandToggle = (meetingId) => {
+    const next = expanded === meetingId ? null : meetingId;
+    setExpanded(next);
+    if (next && !comments[next]) fetchComments(next);
+  };
+
+  const handleAddComment = async (meetingId) => {
+    const text = commentText[meetingId]?.trim();
+    if (!text) return;
+    try {
+      const { data } = await api.post("/comments", { text, meeting: meetingId });
+      if (data.success) {
+        setComments((prev) => ({ ...prev, [meetingId]: [...(prev[meetingId] || []), data.comment] }));
+        setCommentText((prev) => ({ ...prev, [meetingId]: "" }));
+      }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+  };
+
+  const handleEditComment = async (commentId, meetingId) => {
+    if (!editingComment?.text?.trim()) return;
+    try {
+      const { data } = await api.patch(`/comments/${commentId}`, { text: editingComment.text });
+      if (data.success) {
+        setComments((prev) => ({
+          ...prev,
+          [meetingId]: prev[meetingId].map((c) => c._id === commentId ? data.comment : c)
+        }));
+        setEditingComment(null);
+      }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+  };
+
+  const handleDeleteComment = async (commentId, meetingId) => {
+    try {
+      await api.delete(`/comments/${commentId}`);
+      setComments((prev) => ({
+        ...prev,
+        [meetingId]: prev[meetingId].filter((c) => c._id !== commentId)
+      }));
     } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
   };
 
@@ -117,7 +183,7 @@ export default function MeetingsPage() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          <button className="icon-btn blue" onClick={() => setExpanded(expanded === m._id ? null : m._id)} title="View Details">
+          <button className="icon-btn blue" onClick={() => handleExpandToggle(m._id)} title="View Details">
             {expanded === m._id ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
           {canManage && (
@@ -145,7 +211,7 @@ export default function MeetingsPage() {
             </div>
           )}
           {m.minutes?.actionItems?.length > 0 && (
-            <div>
+            <div style={{ marginBottom: 16 }}>
               <strong style={{ fontSize: 12, color: "#1b2948" }}>Action Items</strong>
               {m.minutes.actionItems.map((ai, i) => (
                 <div key={i} style={{ fontSize: 12, color: "#66738d", marginTop: 4, display: "flex", gap: 8 }}>
@@ -156,6 +222,125 @@ export default function MeetingsPage() {
               ))}
             </div>
           )}
+
+          {/* Video Call Section */}
+          <div style={{ marginBottom: 16 }}>
+            {activeCall === m._id ? (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#1b2948", display: "flex", alignItems: "center", gap: 6 }}>
+                    <Video size={14} color="#2563EB" /> Live Video Call
+                  </span>
+                  <button
+                    className="icon-btn red"
+                    onClick={() => setActiveCall(null)}
+                    title="End call"
+                    style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, padding: "4px 10px" }}
+                  >
+                    <VideoOff size={13} /> End Call
+                  </button>
+                </div>
+                <iframe
+                  src={`https://meet.jit.si/urbanlock-${m._id}#userInfo.displayName="${encodeURIComponent(user?.name || "User")}"&config.startWithAudioMuted=false&config.startWithVideoMuted=false&interfaceConfig.SHOW_JITSI_WATERMARK=false`}
+                  style={{ width: "100%", height: 420, border: "none", borderRadius: 10 }}
+                  allow="camera; microphone; fullscreen; display-capture"
+                  title="Video Call"
+                />
+              </div>
+            ) : (
+              <button
+                onClick={() => setActiveCall(m._id)}
+                style={{
+                  display: "flex", alignItems: "center", gap: 7,
+                  background: "#2563EB", color: "white",
+                  border: "none", borderRadius: 8,
+                  padding: "8px 16px", fontSize: 13, fontWeight: 600,
+                  cursor: "pointer"
+                }}
+              >
+                <Video size={15} /> Start Video Call
+              </button>
+            )}
+          </div>
+
+          {/* Comments Section */}
+          <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+              <MessageSquare size={14} color="#2563EB" />
+              <strong style={{ fontSize: 13, color: "#1b2948" }}>Comments ({(comments[m._id] || []).length})</strong>
+            </div>
+
+            {commentLoading[m._id] ? (
+              <p style={{ fontSize: 12, color: "#8793a9" }}>Loading comments...</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+                {(comments[m._id] || []).map((c) => (
+                  <div key={c._id} style={{ background: "#f8faff", border: "1px solid #e9eef8", borderRadius: 10, padding: "10px 12px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                        {c.author?.profileImage ? (
+                          <img src={`http://localhost:5000${c.author.profileImage}`} alt="" style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover" }} />
+                        ) : (
+                          <div style={{ width: 24, height: 24, borderRadius: "50%", background: c.author?.color || "#3B82F6", display: "grid", placeItems: "center", fontSize: 9, fontWeight: 700, color: "white" }}>
+                            {c.author?.name?.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <span style={{ fontWeight: 600, fontSize: 12, color: "#1b2948" }}>{c.author?.name}</span>
+                        <span style={{ fontSize: 11, color: "#8793a9" }}>{format(new Date(c.createdAt), "MMM d · h:mm a")}</span>
+                      </div>
+                      {(String(c.author?._id) === String(user?.id) || user?.role !== "member") && editingComment?.id !== c._id && (
+                        <div style={{ display: "flex", gap: 4 }}>
+                          {String(c.author?._id) === String(user?.id) && (
+                            <button className="icon-btn blue" style={{ padding: "2px 6px" }} onClick={() => setEditingComment({ id: c._id, text: c.text })}>
+                              <Edit2 size={12} />
+                            </button>
+                          )}
+                          <button className="icon-btn red" style={{ padding: "2px 6px" }} onClick={() => handleDeleteComment(c._id, m._id)}>
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {editingComment?.id === c._id ? (
+                      <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                        <input
+                          value={editingComment.text}
+                          onChange={(e) => setEditingComment({ ...editingComment, text: e.target.value })}
+                          style={{ flex: 1, fontSize: 12, padding: "6px 10px", borderRadius: 6, border: "1px solid #e2e8f0" }}
+                          autoFocus
+                        />
+                        <button className="btn-primary" style={{ fontSize: 11, padding: "4px 12px" }} onClick={() => handleEditComment(c._id, m._id)}>Save</button>
+                        <button className="btn-secondary" style={{ fontSize: 11, padding: "4px 12px" }} onClick={() => setEditingComment(null)}>Cancel</button>
+                      </div>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: 13, color: "#374151" }}>{c.text}</p>
+                    )}
+                  </div>
+                ))}
+                {(comments[m._id] || []).length === 0 && (
+                  <p style={{ fontSize: 12, color: "#8793a9" }}>No comments yet. Be the first to comment.</p>
+                )}
+              </div>
+            )}
+
+            {/* Add comment input */}
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                placeholder="Add a comment..."
+                value={commentText[m._id] || ""}
+                onChange={(e) => setCommentText((prev) => ({ ...prev, [m._id]: e.target.value }))}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleAddComment(m._id); } }}
+                style={{ flex: 1, fontSize: 13, padding: "8px 12px", borderRadius: 8, border: "1px solid #e2e8f0", outline: "none" }}
+              />
+              <button
+                className="btn-primary"
+                style={{ padding: "8px 14px", flexShrink: 0 }}
+                onClick={() => handleAddComment(m._id)}
+              >
+                <Send size={14} />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

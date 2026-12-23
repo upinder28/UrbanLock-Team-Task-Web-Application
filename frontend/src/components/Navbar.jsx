@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LockKeyhole, Bell, ChevronDown, Settings, LogOut, Sun, Moon } from "lucide-react";
+import { Bell, ChevronDown, Settings, LogOut, Sun, Moon } from "lucide-react";
+import urbanLockLogo from "../assets/URBANLOCK Green Locker Logo.png";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../hooks/useNotifications";
 
@@ -46,9 +47,8 @@ export default function Navbar({ onMenuToggle }) {
 
   return (
     <header className="topbar">
-      <Link to="/" className="brand" style={{ textDecoration: "none", color: "white" }}>
-        <div className="brand-icon"><LockKeyhole size={27} strokeWidth={2.5} /></div>
-        <span>UrbanLock</span>
+      <Link to="/" className="brand" style={{ textDecoration: "none" }}>
+        <img src={urbanLockLogo} alt="UrbanLock" style={{ height: 62, objectFit: "contain" }} />
       </Link>
 
       <button className="mobile-menu-button" onClick={onMenuToggle} aria-label="Toggle menu">

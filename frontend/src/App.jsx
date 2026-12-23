@@ -6,6 +6,8 @@ import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import DashboardPage from "./pages/DashboardPage";
 import MembersPage from "./pages/MembersPage";
+import MemberDashboardPage from "./pages/MemberDashboardPage";
+import ActivityPage from "./pages/ActivityPage";
 import SubAdminsPage from "./pages/SubAdminsPage";
 import TasksPage from "./pages/TasksPage";
 import KanbanPage from "./pages/KanbanPage";
@@ -36,8 +38,12 @@ export default function App() {
           <Route path="/content" element={<ContentPage />} />
           <Route path="/settings" element={<SettingsPage />} />
 
+          {/* All logged-in users can view members and member dashboards */}
+          <Route path="/members" element={<MembersPage />} />
+          <Route path="/members/:userId" element={<MemberDashboardPage />} />
+          <Route path="/activity" element={<ActivityPage />} />
+
           <Route element={<ProtectedRoute roles={["main_admin", "sub_admin"]} />}>
-            <Route path="/members" element={<MembersPage />} />
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/gantt" element={<GanttPage />} />
           </Route>
