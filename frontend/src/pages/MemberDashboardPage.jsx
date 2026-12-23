@@ -5,7 +5,7 @@ import {
   CalendarDays, Edit2, Trash2, X, Save, Send, MessageSquare
 } from "lucide-react";
 import { format } from "date-fns";
-import api from "../services/api";
+import api, { imgUrl } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-toastify";
 
@@ -29,6 +29,7 @@ export default function MemberDashboardPage() {
   const [adminComments, setAdminComments] = useState([]);
   const [sendingComment, setSendingComment] = useState(false);
   const [updatingTask, setUpdatingTask] = useState(null);
+  const [expandedTask, setExpandedTask] = useState(null);
 
   const isAdmin = viewer?.role === "main_admin";
   const t1 = darkMode ? "#e2e8f0" : "#1b2948";
@@ -126,7 +127,7 @@ export default function MemberDashboardPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             {member.profileImage ? (
               <img
-                src={`http://localhost:5000${member.profileImage}`}
+                src={imgUrl(member.profileImage)}
                 alt=""
                 style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }}
               />
@@ -232,10 +233,16 @@ export default function MemberDashboardPage() {
                 </thead>
                 <tbody>
                   {myTasks.map((t) => (
-                    <tr key={t._id}>
+                    <>
+                    <tr key={t._id} style={{ cursor: "pointer" }} onClick={() => setExpandedTask(expandedTask === t._id ? null : t._id)}>
                       <td>
-                        <div style={{ fontWeight: 600, fontSize: 13, color: t1 }}>{t.title}</div>
-                        {t.description && <div style={{ fontSize: 11, color: t2 }}>{t.description.slice(0, 60)}{t.description.length > 60 ? "..." : ""}</div>}
+                        <div style={{ fontWeight: 600, fontSize: 13, color: t1, display: "flex", alignItems: "center", gap: 6 }}>
+                          {t.title}
+                          <span style={{ fontSize: 10, color: t2 }}>{expandedTask === t._id ? "▲" : "▼"}</span>
+                        </div>
+                        {expandedTask !== t._id && t.description && (
+                          <div style={{ fontSize: 11, color: t2 }}>{t.description.slice(0, 60)}{t.description.length > 60 ? "..." : ""}</div>
+                        )}
                       </td>
                       <td>
                         <span style={{
@@ -275,6 +282,15 @@ export default function MemberDashboardPage() {
                         {t.dueDate ? format(new Date(t.dueDate), "MMM d, yyyy") : "—"}
                       </td>
                     </tr>
+                    {expandedTask === t._id && t.description && (
+                      <tr key={t._id + "-exp"}>
+                        <td colSpan={4} style={{ background: darkMode ? "#1e293b" : "#f0f6ff", padding: "12px 16px", borderRadius: 8 }}>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "#2563EB", marginBottom: 6 }}>Full Description</div>
+                          <pre style={{ margin: 0, fontSize: 13, color: t1, whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "inherit", lineHeight: 1.6 }}>{t.description}</pre>
+                        </td>
+                      </tr>
+                    )}
+                    </>
                   ))}
                 </tbody>
               </table>

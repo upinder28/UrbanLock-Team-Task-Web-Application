@@ -28,6 +28,8 @@ export default function TasksPage() {
   const [bulkModal, setBulkModal] = useState(false);
   const [bulkForm, setBulkForm] = useState(emptyBulkForm);
   const [bulkSaving, setBulkSaving] = useState(false);
+  const [expandedTask, setExpandedTask] = useState(null);
+  const [viewTask, setViewTask] = useState(null);
 
   const canManage = user?.role !== "member";
 
@@ -80,6 +82,17 @@ export default function TasksPage() {
     e.preventDefault();
     setSaving(true);
     try {
+      // "All Members" selected -- use bulk assign
+      if (form.assignedTo === "__all__" && modal === "create") {
+        const memberIds = members.map((m) => m.id || m._id);
+        const { data } = await api.post("/tasks/bulk-assign", {
+          title: form.title, description: form.description,
+          priority: form.priority, startDate: form.startDate || null,
+          dueDate: form.dueDate || null, memberIds
+        });
+        if (data.success) { toast.success(`Task assigned to all ${memberIds.length} members.`); setModal(null); fetchTasks(); }
+        setSaving(false); return;
+      }
       const payload = {
         title: form.title,
         description: form.description,
@@ -201,8 +214,15 @@ export default function TasksPage() {
                 }).map((t) => (
                   <tr key={t._id}>
                     <td>
-                      <div style={{ fontWeight: 600, color: "#1b2948", fontSize: 13 }}>{t.title}</div>
-                      {t.description && <div style={{ color: "#8793a9", fontSize: 11, marginTop: 2 }}>{t.description.slice(0, 60)}{t.description.length > 60 ? "..." : ""}</div>}
+                      <div
+                        style={{ fontWeight: 600, color: "#2563EB", fontSize: 13, cursor: "pointer", textDecoration: "underline", textDecorationColor: "#bfdbfe" }}
+                        onClick={() => setViewTask(t)}
+                      >{t.title}</div>
+                      {t.description && (
+                        <div style={{ color: "#8793a9", fontSize: 11, marginTop: 2 }}>
+                          {t.description.slice(0, 60)}{t.description.length > 60 ? <span style={{ color: "#2563EB", fontWeight: 600, cursor: "pointer" }} onClick={() => setViewTask(t)}> · read more</span> : ""}
+                        </div>
+                      )}
                     </td>
                     {canManage && (
                       <td>
@@ -267,6 +287,7 @@ export default function TasksPage() {
                   <label>Assign To</label>
                   <select value={form.assignedTo} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })} className="filter-select" style={{ width: "100%" }}>
                     <option value="">— Select Member —</option>
+                    <option value="__all__">👥 All Members</option>
                     {members.map((m) => (
                       <option key={m.id || m._id} value={m.id || m._id}>{m.name}</option>
                     ))}
@@ -297,6 +318,32 @@ export default function TasksPage() {
                 <button type="button" className="btn-secondary" onClick={() => setModal(null)}>Cancel</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* View Task Modal */}
+      {viewTask && (
+        <div className="modal-overlay" onClick={() => setViewTask(null)}>
+          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 18, color: "#1b2948", lineHeight: 1.3, flex: 1, paddingRight: 12 }}>{viewTask.title}</h3>
+              <button className="icon-btn" onClick={() => setViewTask(null)} style={{ flexShrink: 0 }}>✕</button>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+              <span className={`badge ${PRIORITY_COLORS[viewTask.priority]}`}>{viewTask.priority}</span>
+              <span className={`badge ${STATUS_COLORS[viewTask.status]}`}>{STATUS_LABELS[viewTask.status]}</span>
+              {viewTask.dueDate && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>Due: {format(new Date(viewTask.dueDate), "MMM d, yyyy")}</span>}
+              {viewTask.assignedTo && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>👤 {viewTask.assignedTo.name}</span>}
+            </div>
+            {viewTask.description ? (
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#2563EB", marginBottom: 8, textTransform: "uppercase", letterSpacing: 1 }}>Description</div>
+                <pre style={{ margin: 0, fontSize: 13, color: "#374151", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "inherit", lineHeight: 1.8 }}>{viewTask.description}</pre>
+              </div>
+            ) : (
+              <p style={{ color: "#8793a9", fontSize: 13 }}>No description added.</p>
+            )}
           </div>
         </div>
       )}

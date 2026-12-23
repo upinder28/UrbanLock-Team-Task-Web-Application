@@ -302,35 +302,75 @@ export default function TeamsPage() {
               {allMembers.length > 0 && (
                 <div className="form-group">
                   <label>Team Members</label>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, fontSize: 13, cursor: "pointer", color: "#3B82F6", fontWeight: 600 }}>
+                    <input
+                      type="checkbox"
+                      style={{ width: 14, height: 14 }}
+                      checked={form.members.length === allMembers.length}
+                      onChange={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          members:
+                            prev.members.length === allMembers.length
+                              ? []
+                              : allMembers.map((m) => m._id || m.id),
+                        }))
+                      }
+                    />
+                    Select All Members
+                  </label>
                   <div
                     style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: 8,
-                      padding: "10px",
                       border: "1px solid #e2e8f0",
                       borderRadius: 8,
-                      maxHeight: 150,
+                      maxHeight: 160,
                       overflowY: "auto",
                     }}
                   >
-                    {allMembers.map((m) => {
+                    {allMembers.map((m, i) => {
                       const id = m._id || m.id;
+                      const checked = form.members.includes(id);
                       return (
                         <label
                           key={id}
-                          style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer" }}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 10,
+                            padding: "8px 12px",
+                            cursor: "pointer",
+                            borderBottom: i < allMembers.length - 1 ? "1px solid #f1f5f9" : "none",
+                            background: checked ? "#eff6ff" : "transparent",
+                            transition: "background .15s",
+                          }}
                         >
                           <input
                             type="checkbox"
-                            checked={form.members.includes(id)}
+                            style={{ width: 14, height: 14, flexShrink: 0 }}
+                            checked={checked}
                             onChange={() => toggleMember(id)}
                           />
-                          {m.name}
+                          <div
+                            style={{
+                              width: 26, height: 26, borderRadius: "50%",
+                              background: m.color || "#3B82F6",
+                              display: "grid", placeItems: "center",
+                              fontSize: 10, fontWeight: 700, color: "white", flexShrink: 0,
+                            }}
+                          >
+                            {m.name?.slice(0, 2).toUpperCase()}
+                          </div>
+                          <span style={{ fontSize: 13, color: "#1b2948", fontWeight: checked ? 600 : 400 }}>{m.name}</span>
+                          {m.role && <span style={{ fontSize: 11, color: "#8793a9", marginLeft: "auto" }}>{m.role}</span>}
                         </label>
                       );
                     })}
                   </div>
+                  {form.members.length > 0 && (
+                    <p style={{ margin: "6px 0 0", fontSize: 12, color: "#3B82F6" }}>
+                      {form.members.length} member{form.members.length !== 1 ? "s" : ""} selected
+                    </p>
+                  )}
                 </div>
               )}
               <div style={{ display: "flex", gap: 10, marginTop: 8 }}>

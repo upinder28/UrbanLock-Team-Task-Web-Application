@@ -18,6 +18,7 @@ import contentRoutes from "./routes/contentRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import pushRoutes from "./routes/pushRoutes.js";
 import { checkOverdueTasks } from "./utils/overdueChecker.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -58,6 +59,7 @@ app.use("/api/content", contentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/activities", activityRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/push", pushRoutes);
 
 app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ success: false, message: err.message || "Server error." });

@@ -16,6 +16,7 @@ const PRIORITY_COLORS = { low: "#16A34A", medium: "#2563EB", high: "#D97706", ur
 export default function GanttPage() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewTask, setViewTask] = useState(null);
 
   useEffect(() => {
     api.get("/tasks", { params: { limit: 200 } })
@@ -84,10 +85,13 @@ export default function GanttPage() {
               return (
                 <tr key={task._id}>
                   <td style={{ paddingLeft: 20 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: "#1b2948" }}>{task.title}</div>
+                    <div
+                      style={{ fontWeight: 600, fontSize: 13, color: "#2563EB", cursor: "pointer", textDecoration: "underline", textDecorationColor: "#bfdbfe" }}
+                      onClick={() => setViewTask(task)}
+                    >{task.title}</div>
                     {task.description && (
                       <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
-                        {task.description.slice(0, 50)}{task.description.length > 50 ? "…" : ""}
+                        {task.description.slice(0, 50)}{task.description.length > 50 ? <span style={{ color: "#2563EB", fontWeight: 600, cursor: "pointer" }} onClick={() => setViewTask(task)}> · read more</span> : ""}
                       </div>
                     )}
                   </td>
@@ -130,6 +134,32 @@ export default function GanttPage() {
           </tbody>
         </table>
       </div>
+
+      {viewTask && (
+        <div className="modal-overlay" onClick={() => setViewTask(null)}>
+          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 18, color: "#1b2948", lineHeight: 1.3, flex: 1, paddingRight: 12 }}>{viewTask.title}</h3>
+              <button className="icon-btn" onClick={() => setViewTask(null)}>✕</button>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: PRIORITY_COLORS[viewTask.priority], background: `${PRIORITY_COLORS[viewTask.priority]}18`, padding: "2px 10px", borderRadius: 20 }}>{viewTask.priority}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: STATUS_COLORS[viewTask.status], background: `${STATUS_COLORS[viewTask.status]}18`, padding: "2px 10px", borderRadius: 20 }}>{STATUS_LABELS[viewTask.status]}</span>
+              {viewTask.startDate && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>Start: {format(new Date(viewTask.startDate), "MMM d, yyyy")}</span>}
+              {viewTask.dueDate && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>Due: {format(new Date(viewTask.dueDate), "MMM d, yyyy")}</span>}
+              {viewTask.assignedTo && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>👤 {viewTask.assignedTo.name}</span>}
+            </div>
+            {viewTask.description ? (
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#2563EB", marginBottom: 8, textTransform: "uppercase", letterSpacing: 1 }}>Description</div>
+                <pre style={{ margin: 0, fontSize: 13, color: "#374151", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "inherit", lineHeight: 1.8 }}>{viewTask.description}</pre>
+              </div>
+            ) : (
+              <p style={{ color: "#8793a9", fontSize: 13 }}>No description added.</p>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }

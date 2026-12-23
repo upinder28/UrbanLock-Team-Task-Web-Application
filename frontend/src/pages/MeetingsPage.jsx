@@ -412,17 +412,35 @@ export default function MeetingsPage() {
               {allUsers.length > 0 && (
                 <div className="form-group">
                   <label>Participants</label>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "10px", border: "1px solid #e2e8f0", borderRadius: 8, maxHeight: 120, overflowY: "auto" }}>
-                    {allUsers.map((u) => (
-                      <label key={u._id || u.id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, cursor: "pointer" }}>
-                        <input type="checkbox" checked={form.participants.includes(u._id || u.id)}
-                          onChange={(e) => {
-                            const id = u._id || u.id;
-                            setForm({ ...form, participants: e.target.checked ? [...form.participants, id] : form.participants.filter((p) => p !== id) });
-                          }} />
-                        {u.name}
-                      </label>
-                    ))}
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden" }}>
+                    {/* Select All row */}
+                    <div style={{ padding: "8px 12px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: 8 }}>
+                      <input type="checkbox" style={{ width: 14, height: 14, cursor: "pointer", flexShrink: 0 }}
+                        checked={form.participants.length === allUsers.length && allUsers.length > 0}
+                        onChange={(e) => setForm({ ...form, participants: e.target.checked ? allUsers.map((u) => u._id || u.id) : [] })}
+                        id="all-participants" />
+                      <label htmlFor="all-participants" style={{ fontSize: 12, fontWeight: 700, cursor: "pointer", color: "#2563EB", userSelect: "none" }}>👥 Select All Members</label>
+                    </div>
+                    {/* Member list */}
+                    <div style={{ maxHeight: 150, overflowY: "auto" }}>
+                      {allUsers.map((u) => {
+                        const id = u._id || u.id;
+                        const checked = form.participants.includes(id);
+                        return (
+                          <label key={id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 12px", cursor: "pointer", background: checked ? "#eff6ff" : "transparent", borderBottom: "1px solid #f1f5f9", userSelect: "none" }}>
+                            <input type="checkbox" style={{ width: 14, height: 14, cursor: "pointer", flexShrink: 0 }} checked={checked}
+                              onChange={(e) => setForm({ ...form, participants: e.target.checked ? [...form.participants, id] : form.participants.filter((p) => p !== id) })} />
+                            <span style={{ fontSize: 13, color: "#1b2948", flex: 1 }}>{u.name}</span>
+                            {checked && <span style={{ fontSize: 11, color: "#2563EB", fontWeight: 700 }}>✓</span>}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {form.participants.length > 0 && (
+                      <div style={{ padding: "5px 12px", background: "#eff6ff", fontSize: 11, color: "#2563EB", fontWeight: 600 }}>
+                        {form.participants.length} selected
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

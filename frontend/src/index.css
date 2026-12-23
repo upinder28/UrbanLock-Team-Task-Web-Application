@@ -1343,6 +1343,9 @@ a.join-button {
 
 .form-group textarea {
   height: auto;
+  min-height: 100px;
+  max-height: 220px;
+  overflow-y: auto;
   padding: 12px 14px;
   resize: vertical;
 }

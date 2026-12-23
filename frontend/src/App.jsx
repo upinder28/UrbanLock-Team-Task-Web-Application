@@ -18,11 +18,20 @@ import CommentsPage from "./pages/CommentsPage";
 import ContentPage from "./pages/ContentPage";
 import SettingsPage from "./pages/SettingsPage";
 import TeamsPage from "./pages/TeamsPage";
+import { useAuth } from "./context/AuthContext";
+import { usePushNotifications } from "./hooks/usePushNotifications";
+
+function PushSetup() {
+  const { user } = useAuth();
+  usePushNotifications(user);
+  return null;
+}
 
 export default function App() {
   return (
     <>
       <ScrollToTop />
+      <PushSetup />
       <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />

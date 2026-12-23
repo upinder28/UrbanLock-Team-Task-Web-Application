@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ClipboardList, CheckCircle2, Clock3, AlertCircle, Users, LayoutGrid, ArrowUpRight, CalendarDays, UserCheck } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { format, isToday, isTomorrow } from "date-fns";
-import api from "../services/api";
+import api, { imgUrl } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
 const COLORS = ["#10a875", "#f4ad25", "#925cf0", "#2585ed"];
@@ -235,7 +235,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                     {m.profileImage ? (
-                      <img src={`http://localhost:5000${m.profileImage}`} alt="" style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover" }} />
+                      <img src={imgUrl(m.profileImage)} alt="" style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover" }} />
                     ) : (
                       <div style={{ width: 38, height: 38, borderRadius: "50%", background: m.color || "#3B82F6", display: "grid", placeItems: "center", fontSize: 14, fontWeight: 700, color: "white" }}>
                         {m.name?.slice(0, 2).toUpperCase()}
@@ -309,7 +309,7 @@ export default function DashboardPage() {
           <div className="activity-list">
             {activities.length === 0 ? (
               <p className="empty-message">No recent activity.</p>
-            ) : activities.map((a) => (
+            ) : activities.slice(0, 3).map((a) => (
               <div className="activity-item" key={a._id}>
                 <div className="activity-icon info"><ClipboardList size={19} /></div>
                 <div className="activity-description">

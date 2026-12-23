@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Search, UserCheck, UserX, X, Check, Eye } from "lucide-react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import api from "../services/api";
+import api, { imgUrl } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-toastify";
 import { getSocket } from "../hooks/useSocket";
@@ -45,7 +45,7 @@ export default function MembersPage() {
     }
   }, []);
 
-  const approvedMembers = users.filter((u) => u.approvalStatus === "approved");
+  const approvedMembers = users.filter((u) => u.approvalStatus === "approved" && u.isActive !== false);
   const pendingUsers = users.filter((u) => u.approvalStatus === "pending");
   const rejectedUsers = users.filter((u) => u.approvalStatus === "rejected");
 
@@ -94,7 +94,7 @@ export default function MembersPage() {
         onMouseLeave={(e) => e.currentTarget.style.boxShadow = "none"}
       >
         {u.profileImage ? (
-          <img src={`http://localhost:5000${u.profileImage}`} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+          <img src={`imgUrl(u.profileImage)`} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
         ) : (
           <div style={{ width: 46, height: 46, borderRadius: "50%", background: u.color || "#3B82F6", display: "grid", placeItems: "center", fontSize: 16, fontWeight: 700, color: "white", flexShrink: 0 }}>
             {u.name?.slice(0, 2).toUpperCase()}
@@ -137,7 +137,7 @@ export default function MembersPage() {
         <td>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {u.profileImage ? (
-              <img src={`http://localhost:5000${u.profileImage}`} alt="" className="table-avatar" />
+              <img src={`imgUrl(u.profileImage)`} alt="" className="table-avatar" />
             ) : (
               <div className="table-avatar-initials" style={{ background: u.color || "#3B82F6" }}>
                 {u.name?.slice(0, 2).toUpperCase()}

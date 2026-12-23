@@ -19,7 +19,9 @@ export default function KanbanPage() {
   const { user, darkMode } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(null); // task id being updated
+  const [updating, setUpdating] = useState(null);
+  const [viewTask, setViewTask] = useState(null);
+  const [viewAllCol, setViewAllCol] = useState(null); // { col, tasks }
 
   const cardBg = darkMode ? "#1c2640" : "white";
   const cardBorder = darkMode ? "#2a3550" : "#e9eef8";
@@ -85,7 +87,10 @@ export default function KanbanPage() {
                   <span style={{ width: 8, height: 8, borderRadius: "50%", background: col.color, display: "inline-block" }} />
                   <span style={{ fontWeight: 700, fontSize: 13, color: titleColor }}>{col.label}</span>
                 </div>
-                <span style={{ background: darkMode ? col.darkBg : col.bg, color: col.color, borderRadius: 20, padding: "1px 9px", fontSize: 11, fontWeight: 700 }}>
+                <span
+                  onClick={() => colTasks.length > 0 && setViewAllCol({ col, tasks: colTasks })}
+                  style={{ background: darkMode ? col.darkBg : col.bg, color: col.color, borderRadius: 20, padding: "1px 9px", fontSize: 11, fontWeight: 700, cursor: colTasks.length > 0 ? "pointer" : "default", textDecoration: colTasks.length > 0 ? "underline" : "none" }}
+                >
                   {colTasks.length}
                 </span>
               </div>
@@ -101,7 +106,7 @@ export default function KanbanPage() {
                   }}>
                     No tasks
                   </div>
-                ) : colTasks.map((task) => (
+                ) : colTasks.slice(0, 2).map((task) => (
                   <div
                     key={task._id}
                     style={{
@@ -125,8 +130,11 @@ export default function KanbanPage() {
                       </span>
                     </div>
                     {task.description && (
-                      <p style={{ fontSize: 11, color: descColor, margin: "0 0 8px", lineHeight: 1.4 }}>
-                        {task.description.slice(0, 60)}{task.description.length > 60 ? "…" : ""}
+                      <p style={{ fontSize: 11, color: descColor, margin: "0 0 8px", lineHeight: 1.4, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical" }}>
+                        {task.description.slice(0, 60)}
+                        {task.description.length > 60 && (
+                          <span style={{ color: "#2563EB", fontWeight: 600, cursor: "pointer" }} onClick={() => setViewTask(task)}> · read more</span>
+                        )}
                       </p>
                     )}
 
@@ -179,11 +187,71 @@ export default function KanbanPage() {
                     </div>
                   </div>
                 ))}
+                {colTasks.length > 2 && (
+                  <button
+                    onClick={() => setViewAllCol({ col, tasks: colTasks })}
+                    style={{ width: "100%", padding: "7px", borderRadius: 8, border: `1px dashed ${col.color}`, background: "transparent", color: col.color, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                  >
+                    View All ({colTasks.length}) ▼
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
       </div>
+
+      {viewAllCol && (
+        <div className="modal-overlay" onClick={() => setViewAllCol(null)}>
+          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 17, color: viewAllCol.col.color }}>
+                {viewAllCol.col.label} <span style={{ fontSize: 13, color: "#8793a9", fontWeight: 400 }}>({viewAllCol.tasks.length} tasks)</span>
+              </h3>
+              <button className="icon-btn" onClick={() => setViewAllCol(null)}>✕</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 420, overflowY: "auto" }}>
+              {viewAllCol.tasks.map((t) => (
+                <div key={t._id} style={{ padding: "12px 14px", background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: "#1b2948", flex: 1 }}>{t.title}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: PRIORITY_COLORS[t.priority], background: `${PRIORITY_COLORS[t.priority]}18`, padding: "2px 8px", borderRadius: 20, flexShrink: 0 }}>{t.priority}</span>
+                  </div>
+                  {t.description && (
+                    <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748b", lineHeight: 1.5 }}>
+                      {t.description.slice(0, 100)}{t.description.length > 100 && <span style={{ color: "#2563EB", cursor: "pointer", fontWeight: 600 }} onClick={() => { setViewAllCol(null); setViewTask(t); }}> · read more</span>}
+                    </p>
+                  )}
+                  <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                    {t.assignedTo && <span style={{ fontSize: 11, color: "#64748b" }}>👤 {t.assignedTo.name}</span>}
+                    {t.dueDate && <span style={{ fontSize: 11, color: "#64748b" }}>📅 {format(new Date(t.dueDate), "MMM d, yyyy")}</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {viewTask && (
+        <div className="modal-overlay" onClick={() => setViewTask(null)}>
+          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 500 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 17, color: "#1b2948", flex: 1, paddingRight: 10 }}>{viewTask.title}</h3>
+              <button className="icon-btn" onClick={() => setViewTask(null)}>✕</button>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: PRIORITY_COLORS[viewTask.priority], background: `${PRIORITY_COLORS[viewTask.priority]}18`, padding: "2px 10px", borderRadius: 20 }}>{viewTask.priority}</span>
+              {viewTask.dueDate && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>Due: {format(new Date(viewTask.dueDate), "MMM d, yyyy")}</span>}
+              {viewTask.assignedTo && <span style={{ fontSize: 11, color: "#66738d", background: "#f1f5f9", padding: "2px 10px", borderRadius: 20 }}>👤 {viewTask.assignedTo.name}</span>}
+            </div>
+            <div style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 16px" }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#2563EB", marginBottom: 8, textTransform: "uppercase", letterSpacing: 1 }}>Description</div>
+              <pre style={{ margin: 0, fontSize: 13, color: "#374151", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: "inherit", lineHeight: 1.8 }}>{viewTask.description}</pre>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

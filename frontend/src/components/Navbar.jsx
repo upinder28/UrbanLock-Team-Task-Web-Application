@@ -4,6 +4,7 @@ import { Bell, ChevronDown, Settings, LogOut, Sun, Moon } from "lucide-react";
 import urbanLockLogo from "../assets/URBANLOCK Green Locker Logo.png";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../hooks/useNotifications";
+import { imgUrl } from "../services/api";
 
 export default function Navbar({ onMenuToggle }) {
   const { user, logout, darkMode, toggleDark } = useAuth();
@@ -113,7 +114,7 @@ export default function Navbar({ onMenuToggle }) {
         <div className="dropdown-wrapper" ref={profileRef}>
           <button className="profile-button" onClick={() => setProfileOpen(!profileOpen)}>
             {user?.profileImage ? (
-              <img src={`http://localhost:5000${user.profileImage}`} alt="profile" className="profile-avatar" style={{ objectFit: "cover" }} />
+              <img src={imgUrl(user.profileImage)} alt="profile" className="profile-avatar" style={{ objectFit: "cover" }} />
             ) : (
               <div className="profile-avatar">{initials}</div>
             )}

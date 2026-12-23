@@ -176,6 +176,7 @@ export const updateMyProfile = async (req, res) => {
       req.user.name = name.trim();
     }
     if (req.file) req.user.profileImage = `/uploads/profiles/${req.file.filename}`;
+    if (req.body.removePhoto === "true" || req.body.removePhoto === true) req.user.profileImage = null;
     if (newPassword) {
       if (newPassword.length < 8) return res.status(400).json({ success: false, message: "Password must be at least 8 characters." });
       const fullUser = await User.findById(req.user._id).select("+password");

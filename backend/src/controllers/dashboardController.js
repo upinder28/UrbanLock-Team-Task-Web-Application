@@ -155,6 +155,7 @@ export const getMembersOverview = async (req, res) => {
   try {
     const members = await User.find({
       approvalStatus: "approved",
+      isActive: true,
       role: { $ne: "main_admin" }
     }).select("-password").sort({ name: 1 });
 

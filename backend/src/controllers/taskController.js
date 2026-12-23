@@ -3,6 +3,7 @@ import Team from "../models/Team.js";
 import User from "../models/User.js";
 import { createNotification, logActivity } from "../utils/notify.js";
 import { getIO } from "../socket/index.js";
+import { sendPushToUser } from "../utils/pushNotify.js";
 
 const emitTaskEvent = (event, payload) => { try { getIO().emit(event, payload); } catch {} };
 
@@ -36,6 +37,11 @@ export const createTask = async (req, res) => {
         title: "New Task Assigned",
         message: `You have been assigned: ${task.title}`,
         relatedId: task._id
+      });
+      await sendPushToUser(assignedTo, {
+        title: "📋 New Task Assigned",
+        body: task.title,
+        url: "/tasks"
       });
     }
 

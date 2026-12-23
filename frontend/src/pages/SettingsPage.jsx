@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
-import { Camera, Save, Eye, EyeOff, User, Mail, Shield, Bell, BellOff } from "lucide-react";
-import api from "../services/api";
+import { Camera, Save, Eye, EyeOff, User, Mail, Shield, Bell, BellOff, Trash2 } from "lucide-react";
+import api, { imgUrl } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-toastify";
 
@@ -50,6 +50,14 @@ export default function SettingsPage() {
     try {
       const { data } = await api.patch("/users/profile", fd, { headers: { "Content-Type": "multipart/form-data" } });
       if (data.success) { updateUser(data.user); toast.success("Photo updated."); }
+    } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
+  };
+
+  const handlePhotoDelete = async () => {
+    if (!window.confirm("Remove profile picture?")) return;
+    try {
+      const { data } = await api.patch("/users/profile", { name: user.name, removePhoto: true });
+      if (data.success) { updateUser(data.user); toast.success("Photo removed."); }
     } catch (err) { toast.error(err.response?.data?.message || "Failed."); }
   };
 
@@ -119,7 +127,7 @@ export default function SettingsPage() {
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 24 }}>
             <div style={{ position: "relative" }}>
               {user?.profileImage ? (
-                <img src={`http://localhost:5000${user.profileImage}`} alt="profile" style={{ width: 90, height: 90, borderRadius: "50%", objectFit: "cover", border: `3px solid ${avatarBorder}` }} />
+                <img src={imgUrl(user.profileImage)} alt="profile" style={{ width: 90, height: 90, borderRadius: "50%", objectFit: "cover", border: `3px solid ${avatarBorder}` }} />
               ) : (
                 <div style={{ width: 90, height: 90, borderRadius: "50%", background: user?.color || "#3B82F6", display: "grid", placeItems: "center", fontSize: 28, fontWeight: 800, color: "white", border: `3px solid ${avatarBorder}` }}>
                   {initials}
@@ -127,6 +135,7 @@ export default function SettingsPage() {
               )}
               <button
                 onClick={() => fileRef.current?.click()}
+                title="Change photo"
                 style={{ position: "absolute", bottom: 0, right: 0, width: 28, height: 28, borderRadius: "50%", background: "#2563EB", border: "2px solid white", display: "grid", placeItems: "center", cursor: "pointer" }}
               >
                 <Camera size={13} color="white" />
@@ -135,6 +144,16 @@ export default function SettingsPage() {
             </div>
             <p style={{ margin: "10px 0 2px", fontWeight: 700, fontSize: 15, color: t1 }}>{user?.name}</p>
             <span className="badge badge-blue" style={{ fontSize: 11 }}>{ROLE_LABELS[user?.role]}</span>
+            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+              <button type="button" onClick={() => fileRef.current?.click()} style={{ fontSize: 12, padding: "5px 12px", borderRadius: 8, border: "1px solid #2563EB", background: "transparent", color: "#2563EB", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                <Camera size={12} /> Change Photo
+              </button>
+              {user?.profileImage && (
+                <button type="button" onClick={handlePhotoDelete} style={{ fontSize: 12, padding: "5px 12px", borderRadius: 8, border: "1px solid #dc2626", background: "transparent", color: "#dc2626", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}>
+                  <Trash2 size={12} /> Remove
+                </button>
+              )}
+            </div>
           </div>
           <form onSubmit={handleProfileSave} className="auth-form">
             <div className="form-group">
