@@ -180,6 +180,10 @@ export default function LoginPage() {
               {submitting ? "Signing in..." : "Sign In"}
             </button>
 
+            <p style={{ textAlign: "right", margin: "4px 0 0" }}>
+              <Link to="/forgot-password" style={{ fontSize: 13, color: "#3B82F6" }}>Forgot password?</Link>
+            </p>
+
           </form>
 
           {/* SIGNUP LINK */}
