@@ -42,13 +42,17 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
-    if (data.success) setAndCache(data.user);
+    if (data.success) {
+      setAndCache(data.user);
+      if (data.token) localStorage.setItem("urbanlock_token", data.token);
+    }
     return data;
   };
 
   const logout = async () => {
     await api.post("/auth/logout");
     setAndCache(null);
+    localStorage.removeItem("urbanlock_token");
   };
 
   const updateUser = (updated) => {
