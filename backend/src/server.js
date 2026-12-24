@@ -19,7 +19,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import pushRoutes from "./routes/pushRoutes.js";
-import { checkOverdueTasks } from "./utils/overdueChecker.js";
+import { checkOverdueTasks, sendDailySummary } from "./utils/overdueChecker.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,6 +74,20 @@ const startServer = async () => {
     // check overdue tasks every hour
     checkOverdueTasks();
     setInterval(checkOverdueTasks, 60 * 60 * 1000);
+
+    // daily summary at 8 AM
+    const scheduleDaily = () => {
+      const now = new Date();
+      const next8AM = new Date(now);
+      next8AM.setHours(10, 0, 0, 0);
+      if (next8AM <= now) next8AM.setDate(next8AM.getDate() + 1);
+      const msUntil8AM = next8AM - now;
+      setTimeout(() => {
+        sendDailySummary();
+        setInterval(sendDailySummary, 24 * 60 * 60 * 1000);
+      }, msUntil8AM);
+    };
+    scheduleDaily();
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);

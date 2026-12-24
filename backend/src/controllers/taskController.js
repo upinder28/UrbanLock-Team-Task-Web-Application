@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import { createNotification, logActivity } from "../utils/notify.js";
 import { getIO } from "../socket/index.js";
 import { sendPushToUser } from "../utils/pushNotify.js";
+import { sendTaskAssignedEmail } from "../utils/emailNotify.js";
 
 const emitTaskEvent = (event, payload) => { try { getIO().emit(event, payload); } catch {} };
 
@@ -38,11 +39,12 @@ export const createTask = async (req, res) => {
         message: `You have been assigned: ${task.title}`,
         relatedId: task._id
       });
-      await sendPushToUser(assignedTo, {
-        title: "📋 New Task Assigned",
-        body: task.title,
-        url: "/tasks"
-      });
+      await sendPushToUser(assignedTo, { title: "New Task Assigned", body: task.title, url: "/tasks" });
+      // Email notification
+      const assignedUser = await User.findById(assignedTo).select("email name");
+      if (assignedUser?.email) {
+        await sendTaskAssignedEmail({ toEmail: assignedUser.email, toName: assignedUser.name, taskTitle: task.title, assignedBy: req.user.name, dueDate: task.dueDate ? new Date(task.dueDate).toDateString() : null, link: `${process.env.FRONTEND_URL}/tasks` });
+      }
     }
 
     await logActivity({ user: req.user._id, action: "Created task", entity: "Task", entityId: task._id, detail: task.title });

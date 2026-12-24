@@ -282,3 +282,41 @@ export const getAllUsers = async (req, res) => {
     });
   }
 };
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ success: false, message: "Email is required." });
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) return res.status(404).json({ success: false, message: "No account found with this email." });
+
+    // No email sent — just confirm account exists, frontend will show new password form
+    res.json({ success: true, message: "Account found. Set your new password.", name: user.name });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: "Email and password are required." });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: "Password must be at least 8 characters." });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+
+    user.password = await bcrypt.hash(password, 12);
+    await user.save();
+
+    res.json({ success: true, message: "Password reset successful. You can now login." });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};

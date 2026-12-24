@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import Task from "../models/Task.js";
 import bcrypt from "bcryptjs";
+import { sendEmail } from "../utils/emailNotify.js";
 
 const safeUser = (user) => ({
   id: user._id,
@@ -185,6 +186,24 @@ export const updateMyProfile = async (req, res) => {
         if (!match) return res.status(400).json({ success: false, message: "Current password is incorrect." });
       }
       req.user.password = await bcrypt.hash(newPassword, 12);
+      // Email: password changed
+      await sendEmail({
+        to: req.user.email,
+        subject: "🔒 Password Changed — UrbanLock",
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
+            <div style="background:#1e3a5f;padding:24px;text-align:center">
+              <h2 style="color:white;margin:0">🔒 UrbanLock</h2>
+            </div>
+            <div style="padding:24px">
+              <p>Hi <strong>${req.user.name}</strong>,</p>
+              <p>Your password was just changed successfully.</p>
+              <p style="color:#ef4444">If you did not do this, contact your admin immediately.</p>
+            </div>
+            <div style="background:#f8fafc;padding:16px;text-align:center;font-size:12px;color:#94a3b8">UrbanLock — Enterprise Team Management</div>
+          </div>
+        `
+      });
     }
     await req.user.save();
     res.json({ success: true, message: "Profile updated successfully.", user: safeUser(req.user) });

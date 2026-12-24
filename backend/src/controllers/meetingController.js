@@ -2,6 +2,7 @@ import Meeting from "../models/Meeting.js";
 import User from "../models/User.js";
 import { createNotification, logActivity } from "../utils/notify.js";
 import { getIO } from "../socket/index.js";
+import { sendMeetingEmail } from "../utils/emailNotify.js";
 
 const emitMeetingEvent = (event, payload) => { try { getIO().emit(event, payload); } catch {} };
 
@@ -29,18 +30,29 @@ export const createMeeting = async (req, res) => {
     });
 
     if (participants?.length) {
+      const participantUsers = await User.find({ _id: { $in: participants } }).select("name email");
       await Promise.all(
         participants
           .filter((p) => String(p) !== String(req.user._id))
-          .map((p) =>
-            createNotification({
+          .map(async (p) => {
+            await createNotification({
               recipient: p,
               type: "meeting",
               title: "Meeting Scheduled",
               message: `You are invited to: ${meeting.title}`,
               relatedId: meeting._id
-            })
-          )
+            });
+            const pu = participantUsers.find((u) => String(u._id) === String(p));
+            if (pu?.email) {
+              await sendMeetingEmail({
+                toEmail: pu.email,
+                toName: pu.name,
+                meetingTitle: meeting.title,
+                date: meeting.date ? new Date(meeting.date).toDateString() : null,
+                link: `${process.env.FRONTEND_URL}/meetings`
+              });
+            }
+          })
       );
     }
 
