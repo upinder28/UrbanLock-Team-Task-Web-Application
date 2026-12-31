@@ -126,6 +126,27 @@ export const updateMeeting = async (req, res) => {
     await meeting.save();
     await logActivity({ user: req.user._id, action: "Updated meeting", entity: "Meeting", entityId: meeting._id, detail: meeting.title });
 
+    // Email participants on update
+    if (meeting.participants?.length) {
+      const participantUsers = await User.find({ _id: { $in: meeting.participants } }).select("name email");
+      await Promise.all(
+        meeting.participants
+          .filter((p) => String(p) !== String(req.user._id))
+          .map(async (p) => {
+            const pu = participantUsers.find((u) => String(u._id) === String(p));
+            if (pu?.email) {
+              await sendMeetingEmail({
+                toEmail: pu.email,
+                toName: pu.name,
+                meetingTitle: meeting.title,
+                date: meeting.date ? new Date(meeting.date).toDateString() : null,
+                link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/meetings`
+              });
+            }
+          })
+      );
+    }
+
     const populated = await populateMeeting(Meeting.findById(meeting._id));
     emitMeetingEvent("meeting_updated", populated);
     res.json({ success: true, message: "Meeting updated.", meeting: populated });
