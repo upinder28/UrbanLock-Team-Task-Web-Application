@@ -86,7 +86,7 @@ export const checkOverdueTasks = async () => {
                   <p style="margin:0;font-size:18px;font-weight:700;color:#1e3a5f">${task.title}</p>
                   <p style="margin:4px 0 0;color:#64748b;font-size:13px">Due: ${new Date(task.dueDate).toDateString()}</p>
                 </div>
-                <a href="${process.env.FRONTEND_URL}/tasks" style="display:inline-block;background:#f97316;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Task</a>
+                <a href="${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/tasks" style="display:inline-block;background:#f97316;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">View Task</a>
               </div>
               <div style="background:#f8fafc;padding:16px;text-align:center;font-size:12px;color:#94a3b8">UrbanLock — Enterprise Team Management</div>
             </div>
@@ -149,7 +149,7 @@ export const sendDailySummary = async () => {
                 <td style="padding:12px;text-align:right;font-size:20px;font-weight:700;color:#8b5cf6">${totalMembers}</td>
               </tr>
             </table>
-            <a href="${process.env.FRONTEND_URL}/dashboard" style="display:inline-block;margin-top:20px;background:#1e3a5f;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Open Dashboard</a>
+            <a href="${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/dashboard" style="display:inline-block;margin-top:20px;background:#1e3a5f;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Open Dashboard</a>
           </div>
           <div style="background:#f8fafc;padding:16px;text-align:center;font-size:12px;color:#94a3b8">UrbanLock — Enterprise Team Management</div>
         </div>

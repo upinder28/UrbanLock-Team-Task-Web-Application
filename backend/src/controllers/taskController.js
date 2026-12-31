@@ -43,7 +43,7 @@ export const createTask = async (req, res) => {
       // Email notification
       const assignedUser = await User.findById(assignedTo).select("email name");
       if (assignedUser?.email) {
-        await sendTaskAssignedEmail({ toEmail: assignedUser.email, toName: assignedUser.name, taskTitle: task.title, assignedBy: req.user.name, dueDate: task.dueDate ? new Date(task.dueDate).toDateString() : null, link: `${process.env.FRONTEND_URL}/tasks` });
+        await sendTaskAssignedEmail({ toEmail: assignedUser.email, toName: assignedUser.name, taskTitle: task.title, assignedBy: req.user.name, dueDate: task.dueDate ? new Date(task.dueDate).toDateString() : null, link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/tasks` });
       }
     }
 

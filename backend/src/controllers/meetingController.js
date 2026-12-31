@@ -49,7 +49,7 @@ export const createMeeting = async (req, res) => {
                 toName: pu.name,
                 meetingTitle: meeting.title,
                 date: meeting.date ? new Date(meeting.date).toDateString() : null,
-                link: `${process.env.FRONTEND_URL}/meetings`
+                link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/meetings`
               });
             }
           })
