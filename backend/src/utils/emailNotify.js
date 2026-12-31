@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
+const getTransporter = () => nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: process.env.EMAIL_USER,
@@ -11,7 +11,7 @@ const transporter = nodemailer.createTransport({
 export const sendEmail = async ({ to, subject, html }) => {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
   try {
-    await transporter.sendMail({
+    await getTransporter().sendMail({
       from: `"UrbanLock" <${process.env.EMAIL_USER}>`,
       to,
       subject,
