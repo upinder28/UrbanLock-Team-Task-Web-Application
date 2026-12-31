@@ -128,22 +128,23 @@ export const updateMeeting = async (req, res) => {
 
     // Email participants in background (non-blocking)
     if (meeting.participants?.length) {
-      User.find({ _id: { $in: meeting.participants } }).select("name email").then((participantUsers) => {
+      const participantUsers = await User.find({ _id: { $in: meeting.participants } }).select("name email");
+      await Promise.all(
         meeting.participants
           .filter((p) => String(p) !== String(req.user._id))
-          .forEach((p) => {
+          .map(async (p) => {
             const pu = participantUsers.find((u) => String(u._id) === String(p));
             if (pu?.email) {
-              sendMeetingEmail({
+              await sendMeetingEmail({
                 toEmail: pu.email,
                 toName: pu.name,
                 meetingTitle: meeting.title,
                 date: meeting.date ? new Date(meeting.date).toDateString() : null,
                 link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/meetings`
-              }).catch(() => {});
+              });
             }
-          });
-      }).catch(() => {});
+          })
+      );
     }
 
     const populated = await populateMeeting(Meeting.findById(meeting._id));
