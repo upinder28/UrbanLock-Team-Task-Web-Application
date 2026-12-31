@@ -68,10 +68,17 @@ export default function MeetingsPage() {
   }, []);
 
   const openCreate = () => { setForm(emptyForm); setModal("create"); };
+  const toLocalInput = (utcStr) => {
+    if (!utcStr) return "";
+    const d = new Date(utcStr);
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d - offset).toISOString().slice(0, 16);
+  };
+
   const openEdit = (m) => {
     setForm({
       title: m.title, description: m.description || "",
-      date: m.date ? m.date.slice(0, 16) : "",
+      date: m.date ? toLocalInput(m.date) : "",
       location: m.location || "", meetingLink: m.meetingLink || "",
       participants: m.participants?.map((p) => p._id) || [],
       team: m.team?._id || "", status: m.status
@@ -83,7 +90,7 @@ export default function MeetingsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...form, team: form.team || null };
+      const payload = { ...form, team: form.team || null, date: form.date ? new Date(form.date).toISOString() : form.date };
       if (modal === "create") {
         const { data } = await api.post("/meetings", payload);
         if (data.success) { toast.success("Meeting scheduled."); fetchAll(); setModal(null); }
