@@ -1,20 +1,12 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
-const getTransporter = () => nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const getResend = () => new Resend(process.env.RESEND_API_KEY);
 
 export const sendEmail = async ({ to, subject, html }) => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
+  if (!process.env.RESEND_API_KEY) return;
   try {
-    await getTransporter().sendMail({
-      from: `"UrbanLock" <${process.env.EMAIL_USER}>`,
+    await getResend().emails.send({
+      from: "UrbanLock <onboarding@resend.dev>",
       to,
       subject,
       html,
