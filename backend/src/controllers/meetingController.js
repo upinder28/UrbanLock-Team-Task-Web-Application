@@ -44,13 +44,13 @@ export const createMeeting = async (req, res) => {
             });
             const pu = participantUsers.find((u) => String(u._id) === String(p));
             if (pu?.email) {
-              await sendMeetingEmail({
+              sendMeetingEmail({
                 toEmail: pu.email,
                 toName: pu.name,
                 meetingTitle: meeting.title,
                 date: meeting.date ? new Date(meeting.date).toDateString() : null,
                 link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/meetings`
-              });
+              }).catch(() => {});
             }
           })
       );

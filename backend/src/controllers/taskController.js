@@ -40,11 +40,12 @@ export const createTask = async (req, res) => {
         relatedId: task._id
       });
       await sendPushToUser(assignedTo, { title: "New Task Assigned", body: task.title, url: "/tasks" });
-      // Email notification
-      const assignedUser = await User.findById(assignedTo).select("email name");
-      if (assignedUser?.email) {
-        await sendTaskAssignedEmail({ toEmail: assignedUser.email, toName: assignedUser.name, taskTitle: task.title, assignedBy: req.user.name, dueDate: task.dueDate ? new Date(task.dueDate).toDateString() : null, link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/tasks` });
-      }
+      // Email notification (non-blocking)
+      User.findById(assignedTo).select("email name").then((assignedUser) => {
+        if (assignedUser?.email) {
+          sendTaskAssignedEmail({ toEmail: assignedUser.email, toName: assignedUser.name, taskTitle: task.title, assignedBy: req.user.name, dueDate: task.dueDate ? new Date(task.dueDate).toDateString() : null, link: `${process.env.FRONTEND_URL || "https://urban-lock-team-task-web-applicatio.vercel.app"}/tasks` }).catch(() => {});
+        }
+      }).catch(() => {});
     }
 
     await logActivity({ user: req.user._id, action: "Created task", entity: "Task", entityId: task._id, detail: task.title });
